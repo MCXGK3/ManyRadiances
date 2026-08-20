@@ -29,7 +29,7 @@ Normalizer 当前会追踪或保护：`DontDestroyOnLoad`、`StartCoroutine`、A
 - Aura 会清除 InfiniteDash、DDOL 控制器、精灵/材质/相机状态；0.3.4 新增其剑雨 Rigidbody2D 对象池污染恢复。
 - PURITY 0.0.3.0 与 Sunset 0.0.1.0 已按本地精确 DLL 接入。菜单循环 `普通 → 困难 → 关闭`；v9 宿主不运行它们原有的 HeroUpdate/场景/读档/雕像梦钉 Hook，以 scene handle 隔离背景、Gate、相机与音乐。PURITY 的 13 个嵌入资源和 BGM 在归一化后保持完整，雕像预览从源 DLL 即时读取两张 Halo 图且不改逻辑字段。
 - Forgotten Light 内置回退会恢复 Sword/Sword Wall 的 FSM action 参数。
-- Any 1/2/Prime、Atomic、Supernova 使用 Deferred Finder 补装，Dumb、Ultimatum、Nightclub、Iron Head、Immortal Light 使用原生场景边界路径；它们仍处于 Experimental。
+- Any 1/2/Prime、Atomic、Supernova 使用 Deferred Finder 补装，Dumb、Ultimatum、Nightclub、Laser Hudiance (Sin)、Iron Head、Immortal Light 使用原生场景边界路径；Sin 与 Nightclub 独立归一化且双向互斥，它们仍处于 Experimental。
 - DLL、哈希或前置无效只禁用对应模块；基础替换失败回退原版。
 
 目前没有模块达到 `StableHotSwitch`：`Experimental` 表示代码路径可运行，但仍缺完整的 10/20 轮游戏内循环验收。
@@ -49,7 +49,7 @@ Normalizer 当前会追踪或保护：`DontDestroyOnLoad`、`StartCoroutine`、A
 
 ### 旧版模块
 
-- Any 1/2/Prime、Atomic、Supernova、Ultimatum、Dumb、Nightclub、Iron Head、Immortal Light、Double 都需要逐个完成 Vanilla -> A -> Vanilla -> B 循环。Any 2/Supernova 重点检查 Sprite/材质缓存；Dumb 检查 Hero FSM；所有剑、光球和激光模块检查对象池字段残留。
+- Any 1/2/Prime、Atomic、Supernova、Ultimatum、Dumb、Nightclub、Laser Sin、Iron Head、Immortal Light、Double 都需要逐个完成 Vanilla -> A -> Vanilla -> B 循环。Any 2/Supernova 重点检查 Sprite/材质缓存；Dumb 检查 Hero FSM及文档所记 50/20 HP 窗口；Laser Sin 停用后检查 `HealthManager.TakeDamage` 与 `ElderFu.Radiance`；所有剑、光球和激光模块检查对象池字段残留。
 - Forgotten Light 暂无已确认外部 DLL，仍使用唯一保留的源码回退。只有找到精确原 DLL并通过外部适配循环后，才能删除该实现。
 - 其他复制源码已移除；今后的兼容工作只能通过外部 DLL、manifest 与受信适配器完成。
 

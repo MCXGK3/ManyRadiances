@@ -50,6 +50,24 @@ namespace ManyRadiances.Tests
         }
 
         [Test]
+        public void Laser_sin_manifest_is_exact_and_conflicts_reciprocally_with_nightclub()
+        {
+            string root = Path.Combine(RepositoryRoot(), "Examples", "LegacyLocal");
+            ModuleManifest sin = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "laser-hudiance-sin", "module.json")));
+            ModuleManifest nightclub = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "nightclub-radiance", "module.json")));
+
+            Assert.That(sin.Sha256, Is.EqualTo(
+                "5bf1831f758cc6ed78d669435a963af745496a3d0db98401ba30df5f67a47623"));
+            Assert.That(sin.EntryType, Is.EqualTo("ElderFu.ElderFu"));
+            Assert.That(sin.RequiresMods, Does.Contain("Satchel"));
+            Assert.That(sin.Cleanup.RemoveComponentTypes, Does.Contain("ElderFu.Radiance"));
+            Assert.That(sin.ConflictsWith, Does.Contain(nightclub.Id));
+            Assert.That(nightclub.ConflictsWith, Does.Contain(sin.Id));
+        }
+
+        [Test]
         public void Catalog_rejects_hash_mismatch_path_escape_and_unknown_adapter()
         {
             ModuleManifest badHash = CreateModule("bad-hash", "legacyMutator");
@@ -724,8 +742,25 @@ namespace ManyRadiances.Tests
             Assert.That(catalog.Modules.All(module => module.IsUsable), Is.True,
                 string.Join("; ", catalog.Modules.SelectMany(module => module.Validation.Issues).Select(issue => issue.ToString())));
             AssemblyNormalizer normalizer = new AssemblyNormalizer(Path.Combine(_root, "LegacyCache"), _log);
+            Dictionary<string, string> normalizedNames = new Dictionary<string, string>();
             foreach (ModuleDescriptor module in catalog.Modules)
-                Assert.That(File.Exists(normalizer.Normalize(module)), Is.True, module.Id);
+            {
+                string normalized = normalizer.Normalize(module);
+                Assert.That(File.Exists(normalized), Is.True, module.Id);
+                using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(normalized))
+                    normalizedNames[module.Id] = assembly.Name.Name;
+            }
+            ModuleDescriptor sin = catalog.Find("laser-hudiance-sin");
+            ModuleDescriptor nightclub = catalog.Find("nightclub-radiance");
+            Assert.That(sin.Metadata.OriginalName, Is.EqualTo(nightclub.Metadata.OriginalName));
+            Assert.That(normalizedNames[sin.Id], Is.Not.EqualTo(normalizedNames[nightclub.Id]));
+            ConflictResolution conflict = new ConflictResolver(catalog).Resolve(new LoadoutProfile
+            {
+                Id = "laser-conflict",
+                Name = "laser-conflict",
+                MutatorIds = new List<string> { sin.Id, nightclub.Id }
+            });
+            Assert.That(conflict.IsValid, Is.False);
         }
 
         [Test]

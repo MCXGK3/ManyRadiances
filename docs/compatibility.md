@@ -18,6 +18,7 @@
 | Atomic / Supernova | legacyMutator | `deferredFinder` | Experimental | Atomic 原本只等待下一次 HeroController.Awake；现直接补装 Finder。Supernova 同时清理 Sprite 缓存。 |
 | Dumb / Ultimatum | legacyMutator | `nativeToggle` | Experimental | 通过场景/FSM Hook 生效；Dumb 的 Hero FSM 仍需额外循环测试。 |
 | 夜店辐光 | legacyMutator | `nativeToggle` | Experimental | 旧 DLL Hook 对称；等待精确 manifest 与游戏内验证。 |
+| Laser Hudiance (Sin) | legacyMutator | `nativeToggle` | Experimental | 精确哈希 `5BF183…A47623`；比 Nightclub 多 `WR` 与伤害 Hook，使用独立程序集身份并与 Nightclub 双向互斥。 |
 | Forgotten Light | legacyMutator | `builtInLegacy` | Experimental | 当前只保留内置回退；停用会恢复对象池 Sword 的 speed/FloatAdd 与 Sword Wall 的 speed/easeType，外部版本待确认。 |
 | Abskoth | addon | `restartRequired` | RestartRequired | 多个全局 Hook 与常驻 prefab，无原生 Unload。 |
 | Marmalade | addon | `restartRequired` | RestartRequired | 直接替换 FSM action；只有快照验证后才可能升级。 |
@@ -25,6 +26,17 @@
 | Biblically Accurate Lasers | addon | `restartRequired` | RestartRequired | 设置只控制下一场行为，不是生命周期 Unload。 |
 
 RNGRadiance 明确不在本阶段范围内，不应通过改名或通用 manifest 绕过。若要接入新版本，流程是：验证来源与 DLL 哈希、读取 Cecil 元数据、审计 Initialize/Unload/preload/DDOL/FSM、选择安全下限适配器、完成本地集成测试，最后再做 10/20 轮游戏内验收。
+
+## Dumb Radiance 限伤机制记录
+
+当前精确旧实现不做 MR 行为修补，只记录上游机制：
+
+- 初始化时 `health_lock = hp - 50`，所以首个伤害窗口最多实际扣 50 HP。
+- `Update` 每帧执行 `cycle++` 后 `cycle %= 900`；当 `cycle % 250 == 0` 时，下一窗口改为 `health_lock = hp - 20`。
+- 只有当前 HP 低于 lock 且仍高于 FSM 的 `P2 Spike Waves` 阈值时才回填 HP；进入该阶段后不再由这段逻辑回填。
+- 因为计数器在 900 取模，触发间隔实际按 `250 / 250 / 250 / 150` 帧循环，并不是永远严格每 250 帧。
+
+这属于 Dumb Radiance 自身战斗设计，不应被 MR 的卸载审计误判为泄漏。若以后修改机制，需要另开精确哈希补丁而不是在通用适配器里改变伤害。
 
 ## 复制源码退出状态
 

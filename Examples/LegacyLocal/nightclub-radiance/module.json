@@ -13,7 +13,7 @@
   "supportLevel": "Experimental",
   "loadPhase": "LegacyMutator",
   "exclusiveGroups": ["absrad.legacyMutator"],
-  "conflictsWith": [],
+  "conflictsWith": ["laser-hudiance-sin"],
   "compatibleWith": [],
   "requiresMods": ["Satchel"],
   "loadAfter": [],

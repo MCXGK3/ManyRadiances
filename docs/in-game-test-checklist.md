@@ -48,3 +48,10 @@
 4. 循环 `PURITY → 原版 → Sunset → Uradiance`，每次返回工坊确认原雕像网格、Plaque、梦钉交互和颜色完整恢复。
 5. 战斗中用 DEBUG Mod 改无敌或其他测试状态，离场后确认用户设置仍保留；日志应记录“preserved external/DebugMod”，不能把它审计为模块泄漏。
 6. 日志中每个 scene handle 只应有一次 arena/statue 指纹记录；不应再出现成千上万条重复预览、`ChangeColor` 空引用或旧场景对象实例。
+
+## Laser Hudiance (Sin)
+
+1. 只启用 Sin 进入辐光，确认激光与其伤害行为生效。
+2. 离场关闭 Sin，再进入原版或其他辐光，确认 `HealthManager.TakeDamage` Hook 与 `ElderFu.Radiance` 组件无残留。
+3. 同时选择 Sin 与 Nightclub，确认菜单/冲突解析严格拒绝组合。
+4. 分别单独启用两者，Diagnostics 中应显示不同 SHA-256 和不同归一化程序集身份。

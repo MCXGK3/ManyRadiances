@@ -9,7 +9,7 @@ ManyRadiances 正在从“复制多份辐光源码”迁移为外部 DLL 的场�
 - 使用 Mono.Cecil 把程序集身份缓存为 `ManyRadiances.Module.<id>.<hash8>`，原 DLL 永不修改。
 - 归一化时注入 `DontDestroyOnLoad` 所有权追踪，并用激活前后 DDOL 快照补充检测。
 - 每个模块只构造一个 Entry；首次传入独享 preload 克隆，再次启用默认 `Initialize(null)`。
-- 支持通用生命周期适配器，以及精确行为绑定的 Double、Deferred Finder、Omega、Uradiance、Aura、Any 3/Quasar 与 PURITY/Sunset 专用适配器。
+- 支持通用生命周期适配器，以及精确行为绑定的 Double、Deferred Finder、Omega、Uradiance、Aura、Any 3/Quasar 与 PURITY/Sunset 专用适配器；Laser Hudiance (Sin) 以独立旧版模块接入并与 Nightclub 互斥。
 - Loadout 严格校验大型替换互斥、两两冲突、默认角色不兼容和确定性加载顺序。
 - 若 Modding API 已直接加载已知辐光 DLL，宿主会锁定内部切换并要求先禁用外部副本后重启。
 - 战斗内修改只进入 Pending；离开并观察到安全场景后，下一次进入 `GG_Radiance` 才应用。
