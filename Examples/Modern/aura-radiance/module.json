@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "aura-radiance",
+  "displayName": "Aura Radiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "AuraRadaiance.dll",
+  "entryType": "AuraRadiance",
+  "sha256": "02336b705293032c627a17fda9f7723595e1e2d34d6e11b7770b021507cd69e1",
+  "role": "fullReplacement",
+  "adapter": "auraRadiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["ModCommon"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": { "nativeUnload": true, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": false },
+  "cleanup": {
+    "destroyDdolSelectors": ["AuraSceneController"],
+    "removeComponentTypes": ["AuraSceneController", "AbsFinder", "AuraInfiniteDash"],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": ["GameCameras::tk2dCam.ZoomFactor"],
+    "resetStaticFields": [
+      "AuraRadiance::Halo0Texture",
+      "AuraRadiance::Halo1Texture",
+      "AuraRadiance::Halo2Texture"
+    ]
+  },
+  "sourceUrl": "https://github.com/OsHK00/AuraRad",
+  "authors": ["OsHK00"]
+}

@@ -1,338 +1,263 @@
-﻿using Modding;
+using ManyRadiances.Runtime;
+using Modding;
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UObject = UnityEngine.Object;
-using HutongGames.PlayMaker;
-using IL.HutongGames.PlayMaker.Actions;
 
 namespace ManyRadiances
 {
-    public class ManyRadiances : Mod,IGlobalSettings<Settings>,IMenuMod,ITogglableMod
+    public sealed class ManyRadiances : Mod, IGlobalSettings<Settings>, ICustomMenuMod
     {
-        public static ManyRadiances Instance;
-        public Settings s_=new();
-        public bool ToggleButtonInsideMenu => true;
-        public bool Multirad=false;
-        public bool sceneJudge=false;
-        public static FsmStateAction[] origQactions;
-        public string[] ars = {"Any",
-            "Any",
-            "",
-            "Ultimatum",
-            "愚妄",
-            "Supernova",
-            "Any",
-            "Atomic",
-            "铁头",
-            "遗忘之光",
-            "直面"};
-        public string[] gg = {"God of meme.",
-            "God of meme.",
-            "",
-            "God of light, sworn to crush any rebellion",
-            "盲目与无知的光芒神",
-            "God of 10^46 joules",
-            "God of meme.",
-            "",
-            "",
-            "ForgottenLight",
-            "永远不变，也永远变化；永远熄灭，也永远在燃烧"};
-        public string[] grs = {"Ok.",
-            "Ok.",
-            "",
-            "Incredible! For a mere Speck to take up arms and defy the brilliant deity's ultimatum is to be consigned to oblivion, and yet thou survive!\n\nBut couldst thou ever hope to overcome that mighty God tuned at the core of dream and mind, when met in perfect state, at peak of all others? We think not!\n\nSeriously, thy time is probably better spent elsewhere.",
-            "难以置信，小鬼魂。你的力量竟足以对抗无上的光芒\n\n但你又能否在那高高的万神殿之巅，征服在光明中联合的意志？\n\n我竟有些害怕你了，小鬼魂。",
-            "Okay.",
-            "k",
-            "",
-            "",
-            "",
-            "不会······消失·····"};
+        private RuntimeLog _runtimeLog;
+        private ModuleCatalog _catalog;
+        private PreloadBroker _preloads;
+        private DependencyResolver _dependencies;
+        private ModuleHost _host;
+        private LoadoutManager _loadouts;
+        private SwitchCoordinator _switcher;
+        private ModuleMenuBridge _menus;
+        private RadianceStatueController _statue;
+        private bool _firstInitialize = true;
+        private bool _hooksInstalled;
 
+        public static ManyRadiances Instance { get; private set; }
+        public Settings s_;
+        public bool ToggleButtonInsideMenu => false;
 
         public ManyRadiances() : base("ManyRadiances")
         {
             Instance = this;
+            s_ ??= new Settings();
+            ComposeRuntime();
         }
 
-        public override string GetVersion()
+        public override string GetVersion() => "0.4.0.2-experimental";
+
+        public override List<(string, string)> GetPreloadNames()
         {
-            return "0.0.1.0";
+            List<(string, string)> requested = _preloads.GetRequestedPreloads();
+            _runtimeLog.Info($"GetPreloadNames returning {requested.Count} unique request(s)");
+            return requested;
         }
 
         public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects)
         {
             Instance = this;
-            ars[2]= s_.super;
-            gg[2] = s_.gg;
-            grs[2] = s_.grs;
-            On.PlayMakerFSM.OnEnable += mod_rad;
-            ModHooks.LanguageGetHook += langet;
-        }
-
-
-        private string langet(string key, string sheetTitle, string orig)
-        {
-            if (s_.inPat || !BossSequenceController.IsInSequence)
-                switch (key)
-                {
-                    case "ABSOLUTE_RADIANCE_SUPER": if (Pri(s_) == -1) return orig; return ars[Pri(s_)];
-                    case "ABSOLUTE_RADIANCE_MAIN": if (Pri(s_) == -1) return orig; if (Pri(s_) == 2) return s_.main; else if(Pri(s_)==10) return OtherLanguage("永恒之光", "ImmortalLight");else return orig;
-                    case "GG_S_RADIANCE": if (Pri(s_) == -1) return orig; return gg[Pri(s_)];
-                    case "GODSEEKER_RADIANCE_STATUE": if (Pri(s_) == -1) return orig; return grs[Pri(s_)];
-                    default: return orig;
-                }
-            else return orig;
-        }
-
-        private void mod_rad(On.PlayMakerFSM.orig_OnEnable orig, PlayMakerFSM self)
-        {
-            if (s_.inPat || !BossSequenceController.IsInSequence)
+            _runtimeLog.Info($"Initialize start; first={_firstInitialize}, preloadScenes={preloadedObjects?.Count ?? 0}");
+            if (_firstInitialize)
             {
-                if (!Multirad)
-                {
-                    if (self.gameObject.name == "Absolute Radiance" && self.FsmName == "Control")
-                    {
-                        if (s_.any1) { self.gameObject.AddComponent<any1>(); }
-                        if (s_.any2) { self.gameObject.AddComponent<any2>(); }
-                        if (s_.any3) { }
-                        if (s_.Ultimatum) { self.gameObject.AddComponent<ultimatum>(); }
-                        if (s_.Dumb) { origQactions = HeroController.instance.gameObject.LocateMyFSM("Spell Control").GetState("Q2 Land").Actions; self.gameObject.AddComponent<dumb>(); }
-                        if (s_.anyPrime) { self.gameObject.AddComponent<anyprime>(); }
-                        if (s_.Supernova) { self.gameObject.AddComponent<supernova>(); }
-                        if (s_.Atomic != 0) { self.gameObject.AddComponent<atomic>(); }
-                        if (s_.IronHead) { self.gameObject.AddComponent<ironhead>(); }
-                        if (s_.forgottenlight) { self.gameObject.AddComponent<forgottenlight>(); }
-                        if (s_.immortalLight) { self.gameObject.AddComponent<immortallight>(); }
-                        //if (s_.test) { self.gameObject.AddComponent<radiancetest>(); }
-                    }
-                }
+                _catalog.ValidateRuntimeDependencies(_dependencies);
+                _preloads.Capture(preloadedObjects);
+                DetectExternallyLoadedRadianceMods();
+                _runtimeLog.Info("Loaded current profile: " + LoadoutManager.Describe(_loadouts.Current));
+                _runtimeLog.Info("Loaded pending profile: " + LoadoutManager.Describe(_loadouts.Pending));
+                _firstInitialize = false;
+            }
+
+            InstallHooks();
+            _switcher.Start();
+            _statue.Start();
+            _runtimeLog.Info($"Initialize complete; modules={_catalog.Modules.Count}, " +
+                             $"sessionLog={_runtimeLog.SessionLogPath ?? "unavailable"}");
+        }
+
+        public void ShutdownRuntime()
+        {
+            _runtimeLog.Info("Unload requested for ManyRadiances host");
+            RemoveHooks();
+            _statue.Dispose();
+            _switcher.Dispose();
+            _runtimeLog.Info("ManyRadiances behavior unloaded; catalog, Entry instances and preload baselines remain resident");
+        }
+
+        public MenuScreen GetMenuScreen(MenuScreen modListMenu, ModToggleDelegates? toggleDelegates) =>
+            _menus.BuildRoot(modListMenu);
+
+        void IGlobalSettings<Settings>.OnLoadGlobal(Settings settings)
+        {
+            s_ = settings ?? new Settings();
+        }
+
+        Settings IGlobalSettings<Settings>.OnSaveGlobal() => s_;
+
+        private void ComposeRuntime()
+        {
+            string runtimeRoot = Path.GetDirectoryName(GetType().Assembly.Location);
+            string diagnosticRoot = Environment.GetEnvironmentVariable("MANYRADIANCES_LOG_ROOT");
+            if (string.IsNullOrWhiteSpace(diagnosticRoot)) diagnosticRoot = runtimeRoot;
+            _runtimeLog = new RuntimeLog(Log, LogWarn, LogError, diagnosticRoot);
+            string modulesRoot = Path.Combine(runtimeRoot, "Modules");
+            string cacheRoot = Path.Combine(runtimeRoot, "Cache");
+            _runtimeLog.Info($"Runtime root={runtimeRoot}; diagnostic root={diagnosticRoot}; " +
+                             $"session file={_runtimeLog.SessionLogPath ?? "unavailable"}");
+
+            _catalog = new ModuleCatalog(modulesRoot, _runtimeLog);
+            _catalog.Scan(BuiltInLegacyAdapter.CreateDescriptors());
+            SettingsMigrator.MigrateLegacy(s_, _runtimeLog);
+            _loadouts = new LoadoutManager(s_, _runtimeLog);
+            _loadouts.NormalizeAgainstCatalog(_catalog);
+            _preloads = new PreloadBroker(_catalog, _runtimeLog);
+            _dependencies = new DependencyResolver(_runtimeLog);
+            AssemblyNormalizer normalizer = new AssemblyNormalizer(cacheRoot, _runtimeLog);
+            LeakAuditor auditor = new LeakAuditor(_runtimeLog);
+            AdapterRegistry adapters = new AdapterRegistry(auditor, _preloads);
+            _host = new ModuleHost(normalizer, _dependencies, _preloads, adapters, _runtimeLog);
+            ConflictResolver conflicts = new ConflictResolver(_catalog);
+            _switcher = new SwitchCoordinator(_loadouts, conflicts, _host, _runtimeLog);
+            _statue = new RadianceStatueController(_catalog, _loadouts, _switcher, _runtimeLog);
+            _menus = new ModuleMenuBridge(
+                _catalog, _loadouts, _host, _switcher, _runtimeLog, _statue.RefreshNow);
+        }
+
+        private void InstallHooks()
+        {
+            if (_hooksInstalled) return;
+            On.PlayMakerFSM.OnEnable += OnPlayMakerFsmEnable;
+            ModHooks.LanguageGetHook += LanguageGet;
+            ModHooks.ApplicationQuitHook += OnApplicationQuit;
+            Application.logMessageReceivedThreaded += OnUnityLogMessage;
+            _hooksInstalled = true;
+            _runtimeLog.Info("Installed host FSM, language, application-quit and Unity error-capture hooks");
+        }
+
+        private void DetectExternallyLoadedRadianceMods()
+        {
+            HashSet<string> knownAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "AnyRadiance", "Ultimatum Radiance", "AnyRadiancePrime", "AtomicRadiance",
+                "IronHeadRadiance", "Supernova Radiance", "Uradiance", "DoubleRadiance",
+                "PURITY", "test", "AuraRadaiance", "Marmalade", "RadianceExtras", "Abskoth",
+                "BiblicallyAccurateLasers", "ImmortalLight", "RNGRadiance", "laser hudiance"
+            };
+            foreach (IMod mod in ModHooks.GetAllMods(onlyEnabled: true))
+            {
+                if (ReferenceEquals(mod, this)) continue;
+                string assemblyName = mod.GetType().Assembly.GetName().Name;
+                if (knownAssemblies.Contains(assemblyName))
+                    _switcher.LockForExternalMod($"{mod.GetName()} ({assemblyName})");
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            _runtimeLog.Info("Application quit observed; active=[" +
+                             string.Join(",", _switcher.ActiveModules.Select(module => module.Id)) + "]; pending=" +
+                             LoadoutManager.Describe(_loadouts.Pending));
+            _runtimeLog.Flush();
+        }
+
+        private void OnUnityLogMessage(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            _runtimeLog.CaptureExternal("UNITY-" + type, condition, stackTrace);
+        }
+
+        private void RemoveHooks()
+        {
+            if (!_hooksInstalled) return;
+            On.PlayMakerFSM.OnEnable -= OnPlayMakerFsmEnable;
+            ModHooks.LanguageGetHook -= LanguageGet;
+            ModHooks.ApplicationQuitHook -= OnApplicationQuit;
+            Application.logMessageReceivedThreaded -= OnUnityLogMessage;
+            _hooksInstalled = false;
+            _runtimeLog.Info("Removed host FSM, language, application-quit and Unity error-capture hooks");
+        }
+
+        private void OnPlayMakerFsmEnable(On.PlayMakerFSM.orig_OnEnable orig, PlayMakerFSM self)
+        {
+            if (!BossSequenceController.IsInSequence && ForgottenLightActive() && self != null &&
+                self.gameObject.name == "Absolute Radiance" && self.FsmName == "Control")
+            {
+                _runtimeLog.Info("Applying retained Forgotten Light component to Absolute Radiance/Control");
+                BuiltInLegacyAdapter.ApplyToBoss(self.gameObject);
             }
             orig(self);
         }
 
-        void IGlobalSettings<Settings>.OnLoadGlobal(Settings s)
+        private string LanguageGet(string key, string sheetTitle, string original)
         {
-            s_ = s;
-        }
-
-        Settings IGlobalSettings<Settings>.OnSaveGlobal()
-        {
-            return s_;
-        }
-        public List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry)
-        {
-            List<IMenuMod.MenuEntry> menu = new();
-            if(toggleButtonEntry != null) { menu.Add(toggleButtonEntry.Value); }
-            menu.Add(
-                new()
-                {
-                    Name = "五门中开启",
-                    Description = "开启后mod辐光将会在五门中出现",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () => s_. inPat? 0 : 1,
-                    Saver = i => s_.inPat = i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "AnyRadiance1.0",
-                    Description = "any辐光1.0",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.any1? 0 : 1,
-                    Saver = i =>s_.any1 = i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "AnyRadiance2.0",
-                    Description = "any辐光2.0",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.any2? 0 : 1,
-                    Saver = i => s_.any2= i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "AnyRadiance3.0",
-                    Description = "any辐光3.0(懒得做了）",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.any3? 0 : 1,
-                    Saver = i => s_.any3= i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "UltimatumRadiance",
-                    Description = "终焉辐光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.Ultimatum? 0 : 1,
-                    Saver = i => s_.Ultimatum= i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "DumbRadiance",
-                    Description = "愚妄辐光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.Dumb? 0 : 1,
-                    Saver = i =>s_.Dumb = i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "SupernovaRadiance",
-                    Description = "超新星辐光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.Supernova? 0 : 1,
-                    Saver = i => s_.Supernova= i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "AnyRadiancePrime",
-                    Description = "全盛any辐光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () =>s_.anyPrime? 0 : 1,
-                    Saver = i => s_.anyPrime= i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "AtomicRadiance",
-                    Description = "原子辐光",
-                    Values = new string[]
-                 {
-                     //Language.Language.Get("MOH_ON", "MainMenu"),
-                    //Language.Language.Get("MOH_OFF", "MainMenu"),
-                    "关闭",
-                    "正常原子",
-                    "爬楼修复"
-                 },
-                    Loader = () =>s_.Atomic,
-                    Saver = i =>s_.Atomic = i 
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "IronHeadRadiance",
-                    Description = "铁头辐光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () => s_.IronHead ? 0 : 1,
-                    Saver = i => s_.IronHead = i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "ForgottenLight",
-                    Description = "遗忘之光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () => s_.forgottenlight ? 0 : 1,
-                    Saver = i => s_.forgottenlight = i == 0
-                });
-            menu.Add(
-                new()
-                {
-                    Name = "ImmortalLight",
-                    Description = "永恒之光",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () => s_.immortalLight ? 0 : 1,
-                    Saver = i => s_.immortalLight = i == 0
-                });
-            /*menu.Add(
-                new()
-                {
-                    Name = "test",
-                    Description = "测试用",
-                    Values = new string[]
-                 {
-                     Language.Language.Get("MOH_ON", "MainMenu"),
-                    Language.Language.Get("MOH_OFF", "MainMenu"),
-                 },
-                    Loader = () => s_.test ? 0 : 1,
-                    Saver = i => s_.test = i == 0
-                });*/
-           
-
-
-            return menu;
-        }
-        private int Pri(Settings s)
-        {
-            if (s.any3) return 2;
-            if (s.any1) return 0;
-            if (s.any2) return 1;
-            if (s.Ultimatum) return 3;
-            if (s.Dumb) return 4;
-            if (s.Supernova) return 5;
-            if(s.anyPrime) return 6;
-            if (s.Atomic != 0) return 7;
-            if (s.IronHead) return 8;
-            if(s.forgottenlight)return 9;
-            if(s.immortalLight) return 10;
-            else return -1;
-        }
-
-        private string OtherLanguage(string chinese, string english)
-        {
-            if (Language.Language.CurrentLanguage() == Language.LanguageCode.ZH)
+            if (BossSequenceController.IsInSequence) return original;
+            if (_statue.TryGetSelection(out ModuleDescriptor rotaelis, out string mode))
             {
-                return chinese;
+                bool hard = string.Equals(mode, "hard", StringComparison.OrdinalIgnoreCase);
+                bool purity = string.Equals(rotaelis.Id, "purity-radiance", StringComparison.OrdinalIgnoreCase);
+                bool chinese = Language.Language.CurrentLanguage() == Language.LanguageCode.ZH;
+                if (purity)
+                {
+                    switch (key)
+                    {
+                        case "NAME_FINAL_BOSS":
+                        case "ABSOLUTE_RADIANCE_MAIN": return chinese ? "净空" : "PURIFY";
+                        case "ABSOLUTE_RADIANCE_SUPER": return hard ? chinese ? "力量解放" : "BOUNDLESS" : string.Empty;
+                        case "GG_S_RADIANCE":
+                        case "GODSEEKER_RADIANCE_STATUE":
+                            return hard
+                                ? chinese ? "涤荡万物，死而后生\n[力量解放]" :
+                                    "Purifying all things, death gives way to life.\n[Power Unbounded]"
+                                : chinese ? "涤荡万物，死而后生" :
+                                    "Purifying all things, death gives way to life.";
+                    }
+                }
+                else
+                {
+                    switch (key)
+                    {
+                        case "NAME_FINAL_BOSS":
+                        case "ABSOLUTE_RADIANCE_MAIN":
+                            return hard ? chinese ? "旧日·残阳" : "FORMER SUN" : chinese ? "残阳" : "SUNSET";
+                        case "ABSOLUTE_RADIANCE_SUPER":
+                            return hard ? chinese ? "万古伊始" : "BEGINNING OF ETERNITY" :
+                                chinese ? "现世将尽" : "DOOMSDAY";
+                        case "GG_S_RADIANCE":
+                        case "GODSEEKER_RADIANCE_STATUE":
+                            return hard ? chinese ? "铸造与毁灭旧时代之神" :
+                                "The god who forged and destroyed the former era" :
+                                chinese ? "旧时代湮灭的余烬" : "Ember of former era";
+                    }
+                }
             }
-            else return english;
+            ModuleDescriptor managedStatue = ManagedRestrictedStatueModule();
+            if (managedStatue != null)
+            {
+                bool quasar = string.Equals(managedStatue.Id, "quasar-radiance", StringComparison.OrdinalIgnoreCase);
+                switch (key)
+                {
+                    case "ABSOLUTE_RADIANCE_SUPER": return quasar ? "Eternal Shattered" : "Any";
+                    case "ABSOLUTE_RADIANCE_MAIN": return quasar ? "quasar" : original;
+                    case "GG_S_RADIANCE": return quasar ? "Shattered Quasar" : "Any Radiance";
+                    case "GODSEEKER_RADIANCE_STATUE":
+                        return quasar ? "Weakened form of the strongest deity." : "Why.";
+                    case "GODSEEKER_ANYRAD_STATUE":
+                        return sheetTitle == "CP3"
+                            ? quasar ? "Okay.\nReload from main menu to play again." : "k"
+                            : original;
+                }
+            }
+            if (!ForgottenLightActive()) return original;
+            switch (key)
+            {
+                case "ABSOLUTE_RADIANCE_SUPER": return "遗忘之光";
+                case "GG_S_RADIANCE": return "ForgottenLight";
+                case "GODSEEKER_RADIANCE_STATUE": return string.Empty;
+                default: return original;
+            }
         }
 
-        public void Unload()
+        private ModuleDescriptor ManagedRestrictedStatueModule()
         {
-            On.PlayMakerFSM.OnEnable -= mod_rad;
-            ModHooks.LanguageGetHook -= langet;
+            ModuleDescriptor active = _switcher?.ActiveModules.FirstOrDefault(module =>
+                string.Equals(module.Manifest?.Adapter, "any3Restricted", StringComparison.OrdinalIgnoreCase));
+            if (active != null) return active;
+            ModuleDescriptor pending = _catalog?.Find(_loadouts?.Pending?.BaseModuleId);
+            return string.Equals(pending?.Manifest?.Adapter, "any3Restricted", StringComparison.OrdinalIgnoreCase)
+                ? pending
+                : null;
         }
+
+        private bool ForgottenLightActive() => _switcher.ActiveModules.Any(module =>
+            module.IsBuiltIn && string.Equals(module.Id, BuiltInLegacyAdapter.ForgottenLightId,
+                StringComparison.OrdinalIgnoreCase));
     }
 }

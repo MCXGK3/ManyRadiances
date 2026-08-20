@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "any-radiance-3",
+  "displayName": "Any Radiance 3.0",
+  "version": "1.0.0.0",
+  "assemblyFile": "AnyRadiance.dll",
+  "entryType": "AnyRadiance.AnyRadiance",
+  "sha256": "9860e2ae26450c151e3eb0408dd4044be0b61085b71b9d152997111f74ac3f6c",
+  "role": "fullReplacement",
+  "adapter": "any3Restricted",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Vasi"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [
+      "AnyRadiance.Radiance.Radiance",
+      "AnyRadiance.Radiance.Knight",
+      "AnyRadiance.RadianceFinder",
+      "AnyRadiance.SceneLoader"
+    ],
+    "restoreFsmSnapshots": [
+      "HeroController::Spell Control::Quake1 Down",
+      "HeroController::Spell Control::Quake2 Down",
+      "HeroController::Spell Control::Q2 Land"
+    ],
+    "restoreInstanceFields": [],
+    "resetStaticFields": [
+      "AnyRadiance.AnyRadiance::<Instance>k__BackingField",
+      "AnyRadiance.ArenaInfo::CurrentLeft",
+      "AnyRadiance.ArenaInfo::CurrentRight",
+      "AnyRadiance.ArenaInfo::CurrentCenterX",
+      "AnyRadiance.ArenaInfo::CurrentWidth",
+      "AnyRadiance.ArenaInfo::CurrentTop",
+      "AnyRadiance.ArenaInfo::CurrentBottom",
+      "AnyRadiance.ArenaInfo::CurrentHeight",
+      "AnyRadiance.Radiance.Radiance::_logic",
+      "AnyRadiance.Radiance.Radiance::<Self>k__BackingField"
+    ]
+  },
+  "sourceUrl": "https://github.com/jngo102/AnyRadiance",
+  "authors": []
+}

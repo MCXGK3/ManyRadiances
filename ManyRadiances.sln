@@ -5,6 +5,10 @@ VisualStudioVersion = 17.7.34003.232
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManyRadiances", "ManyRadiances\ManyRadiances.csproj", "{346DEDD5-7AF5-478B-92E9-A2EDDE8D1CE3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManyRadiances.TestFixture", "ManyRadiances.TestFixture\ManyRadiances.TestFixture.csproj", "{D25D2A02-B74A-4C47-979D-2DA5AD15FE84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManyRadiances.Tests", "ManyRadiances.Tests\ManyRadiances.Tests.csproj", "{69286D2D-3A7E-4548-9666-8DAA222BCF95}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +19,14 @@ Global
 		{346DEDD5-7AF5-478B-92E9-A2EDDE8D1CE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{346DEDD5-7AF5-478B-92E9-A2EDDE8D1CE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{346DEDD5-7AF5-478B-92E9-A2EDDE8D1CE3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D25D2A02-B74A-4C47-979D-2DA5AD15FE84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D25D2A02-B74A-4C47-979D-2DA5AD15FE84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D25D2A02-B74A-4C47-979D-2DA5AD15FE84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D25D2A02-B74A-4C47-979D-2DA5AD15FE84}.Release|Any CPU.Build.0 = Release|Any CPU
+		{69286D2D-3A7E-4548-9666-8DAA222BCF95}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69286D2D-3A7E-4548-9666-8DAA222BCF95}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69286D2D-3A7E-4548-9666-8DAA222BCF95}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69286D2D-3A7E-4548-9666-8DAA222BCF95}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

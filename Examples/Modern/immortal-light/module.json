@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "immortal-light",
+  "displayName": "Immortal Light",
+  "version": "0.0.1.1",
+  "assemblyFile": "ImmortalLight.dll",
+  "entryType": "ImmortalLight.ImmortalLight",
+  "sha256": "f24ad23bb242aa778d59868febf83cdb40df16f8f5eb2029fb68551a3b634e9b",
+  "role": "legacyMutator",
+  "adapter": "nativeToggle",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "LegacyMutator",
+  "exclusiveGroups": ["absrad.legacyMutator"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel", "WavLib"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": ["ImmortalLight.Immortal"],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [
+      "PlayerData::hazardRespawnLocation",
+      "PlayerData::hazardRespawnFacingRight",
+      "GameCameras::tk2dCam.ZoomFactor"
+    ],
+    "resetStaticFields": []
+  },
+  "sourceUrl": "https://github.com/MCXGK3/ImmortalLight",
+  "authors": ["MCXGK3"]
+}

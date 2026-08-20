@@ -1,5 +1,6 @@
 ﻿using IL.HutongGames.PlayMaker;
 using  Random= System.Random;
+using PMFsmFloat = HutongGames.PlayMaker.FsmFloat;
 
 namespace ManyRadiances
 {
@@ -24,6 +25,26 @@ namespace ManyRadiances
         private AudioSource audioSource;
 
         private int num = 0;
+
+        // These actions live on pooled projectile objects. Replacing their FsmFloat
+        // fields without restoring them leaks Forgotten Light behaviour into later fights.
+        private static readonly Dictionary<SetVelocityAsAngle, PMFsmFloat> SwordSpeedSnapshots =
+            new Dictionary<SetVelocityAsAngle, PMFsmFloat>();
+        private static readonly Dictionary<FloatAdd, PMFsmFloat> SwordCurveSnapshots =
+            new Dictionary<FloatAdd, PMFsmFloat>();
+        private static readonly Dictionary<iTweenMoveBy, SwordWallSnapshot> SwordWallSnapshots =
+            new Dictionary<iTweenMoveBy, SwordWallSnapshot>();
+
+        internal static int PendingPooledMutationCount =>
+            SwordSpeedSnapshots.Count + SwordCurveSnapshots.Count + SwordWallSnapshots.Count;
+        internal static int LastPooledRestoreCount { get; private set; }
+
+        internal static void BeginPooledTrackingSession()
+        {
+            RestorePooledProjectileState();
+            LastPooledRestoreCount = 0;
+        }
+
         private void Awake()
         {
             absradAttackFSM = gameObject.LocateMyFSM("Attack Commands");
@@ -173,8 +194,7 @@ namespace ManyRadiances
             //Change sword speed and curve
             foreach (GameObject sword in swordsCW)
             {
-                sword.LocateMyFSM("Control").GetAction<SetVelocityAsAngle>("Fire CW", 0).speed = 12f;
-                sword.LocateMyFSM("Control").GetAction<FloatAdd>("Fire CW", 2).add = 30f;
+                MutateSword(sword, "Fire CW", 30f);
                 /*sword.LocateMyFSM("Control").RemoveAction("Recycle", 0);
                 sword.LocateMyFSM("Control").InsertCustomAction("Recycle", () => {
                     if (sword != null)  Destroy(sword);
@@ -184,8 +204,7 @@ namespace ManyRadiances
             }
             foreach (GameObject sword in swordsCCW)
             {
-                sword.LocateMyFSM("Control").GetAction<SetVelocityAsAngle>("Fire CCW", 0).speed = 12f;
-                sword.LocateMyFSM("Control").GetAction<FloatAdd>("Fire CCW", 2).add = -30f;
+                MutateSword(sword, "Fire CCW", -30f);
                 /*sword.LocateMyFSM("Control").RemoveAction("Recycle", 0);
                 sword.LocateMyFSM("Control").InsertCustomAction("Recycle", () => {
                     if(sword!=null) Destroy(sword);
@@ -206,8 +225,11 @@ namespace ManyRadiances
                 {
                     swordWall = absradAttackFSM.FsmVariables.FindFsmGameObject("Attack Obj").Value;
                     //FSM located in sharedassets407.assets
-                    swordWall.LocateMyFSM("Control").GetAction<iTweenMoveBy>("Tween", 0).easeType = iTween.EaseType.easeInOutQuad;
-                    swordWall.LocateMyFSM("Control").GetAction<iTweenMoveBy>("Tween", 0).speed = 14f;
+                    iTweenMoveBy movement = swordWall.LocateMyFSM("Control").GetAction<iTweenMoveBy>("Tween", 0);
+                    if (!SwordWallSnapshots.ContainsKey(movement))
+                        SwordWallSnapshots[movement] = new SwordWallSnapshot(movement.speed, movement.easeType);
+                    movement.easeType = iTween.EaseType.easeInOutQuad;
+                    movement.speed = 14f;
                     /*swordWall.LocateMyFSM("Control").RemoveAction("Recycle", 0);
                     swordWall.LocateMyFSM("Control").InsertCustomAction("Recycle", () =>
                     {
@@ -318,7 +340,62 @@ namespace ManyRadiances
 
         private void OnDestroy()
         {
-            Log("成功销毁");
+            int restored = RestorePooledProjectileState();
+            Log($"成功销毁；已恢复 {restored} 个对象池 FSM 参数");
+        }
+
+        internal static int RestorePooledProjectileState()
+        {
+            int restored = 0;
+            foreach (KeyValuePair<SetVelocityAsAngle, PMFsmFloat> snapshot in SwordSpeedSnapshots)
+            {
+                if (snapshot.Key == null) continue;
+                snapshot.Key.speed = snapshot.Value;
+                restored++;
+            }
+            foreach (KeyValuePair<FloatAdd, PMFsmFloat> snapshot in SwordCurveSnapshots)
+            {
+                if (snapshot.Key == null) continue;
+                snapshot.Key.add = snapshot.Value;
+                restored++;
+            }
+            foreach (KeyValuePair<iTweenMoveBy, SwordWallSnapshot> snapshot in SwordWallSnapshots)
+            {
+                if (snapshot.Key == null) continue;
+                snapshot.Key.speed = snapshot.Value.Speed;
+                snapshot.Key.easeType = snapshot.Value.EaseType;
+                restored++;
+            }
+            SwordSpeedSnapshots.Clear();
+            SwordCurveSnapshots.Clear();
+            SwordWallSnapshots.Clear();
+            if (restored > 0) LastPooledRestoreCount = restored;
+            return restored;
+        }
+
+        private static void MutateSword(GameObject sword, string stateName, float curve)
+        {
+            PlayMakerFSM control = sword?.LocateMyFSM("Control");
+            SetVelocityAsAngle velocity = control?.GetAction<SetVelocityAsAngle>(stateName, 0);
+            FloatAdd rotation = control?.GetAction<FloatAdd>(stateName, 2);
+            if (velocity == null || rotation == null) return;
+            if (!SwordSpeedSnapshots.ContainsKey(velocity))
+                SwordSpeedSnapshots[velocity] = velocity.speed;
+            if (!SwordCurveSnapshots.ContainsKey(rotation))
+                SwordCurveSnapshots[rotation] = rotation.add;
+            velocity.speed = 12f;
+            rotation.add = curve;
+        }
+
+        private sealed class SwordWallSnapshot
+        {
+            public SwordWallSnapshot(PMFsmFloat speed, iTween.EaseType easeType)
+            {
+                Speed = speed;
+                EaseType = easeType;
+            }
+            public PMFsmFloat Speed { get; }
+            public iTween.EaseType EaseType { get; }
         }
 
 

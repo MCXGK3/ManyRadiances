@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "purity-radiance",
+  "displayName": "PURITY",
+  "version": "0.0.3.0",
+  "assemblyFile": "PURITY.dll",
+  "entryType": "PURITY.PURITY",
+  "sha256": "d6bf6dfd0af1b648542363b5d05be9cfccb1abab65d0dcfd4e1e4f71e8149dc7",
+  "role": "fullReplacement",
+  "adapter": "rotaelisRadiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Vasi", "HKMirror", "WavLib"],
+  "loadAfter": [],
+  "modes": [
+    { "id": "normal", "displayName": "Normal", "displayNameZh": "普通" },
+    { "id": "hard", "displayName": "Hard", "displayNameZh": "困难" }
+  ],
+  "preloads": [
+    { "scene": "GG_Workshop", "object": "GG_Statue_Radiance/Spotlight/Glow Response statue_beam/light_beam_particles 3" },
+    { "scene": "GG_Workshop", "object": "gg_radiant_gate (27)" },
+    { "scene": "GG_Radiance", "object": "Boss Control" },
+    { "scene": "GG_Radiance", "object": "Boss Control/Plat Sets/Ascend Set/Radiant Plat Small (10)" },
+    { "scene": "Dream_Final_Boss", "object": "Boss Control" },
+    { "scene": "GG_Soul_Master", "object": "Mage Lord" },
+    { "scene": "GG_Watcher_Knights", "object": "Battle Control/Black Knight 1" }
+  ],
+  "capabilities": {
+    "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": false,
+    "supportsStacking": false, "needsCachedPreloadsOnReactivate": false
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [],
+    "restoreInstanceFields": ["GameCameras::tk2dCam.ZoomFactor"],
+    "resetStaticFields": [], "allowedPersistentTypes": ["PURITY.PURITY"]
+  },
+  "sourceUrl": "https://github.com/Rotaelis/PURITY",
+  "authors": ["Rotaelis"]
+}
