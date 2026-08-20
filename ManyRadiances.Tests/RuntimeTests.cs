@@ -121,6 +121,113 @@ namespace ManyRadiances.Tests
         }
 
         [Test]
+        public void Rotaelis_adapter_never_installs_the_original_hero_lifecycle_hook()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(RotaelisRadianceAdapter).Assembly.Location))
+            {
+                TypeDefinition adapter = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == typeof(RotaelisRadianceAdapter).FullName);
+                MethodDefinition install = adapter.Methods.Single(method => method.Name == "InstallBattleHooks");
+                string[] fields = install.Body.Instructions.Select(instruction => instruction.Operand as FieldReference)
+                    .Where(field => field != null).Select(field => field.Name).Distinct().ToArray();
+                Assert.That(fields, Does.Contain("_fsmStart"));
+                Assert.That(fields, Does.Not.Contain("_heroUpdate"));
+
+                string[] activationFields = Flatten(adapter).SelectMany(type => type.Methods)
+                    .Where(method => method.HasBody && (method.Name == "Activate" || method.Name == "MoveNext"))
+                    .SelectMany(method => method.Body.Instructions)
+                    .Select(instruction => instruction.Operand as FieldReference)
+                    .Where(field => field != null).Select(field => field.Name).ToArray();
+                Assert.That(activationFields, Does.Contain("_battleSession"));
+            }
+        }
+
+        [Test]
+        public void Rotaelis_arena_proxy_is_scene_handle_scoped_and_idempotent()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(RotaelisRadianceAdapter).Assembly.Location))
+            {
+                TypeDefinition proxy = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == "ManyRadiances.Runtime.RotaelisArenaCompatibilityProxy");
+                MethodDefinition find = proxy.Methods.Single(method => method.Name == "FindInScene");
+                Assert.That(find.Body.Instructions.Select(instruction => instruction.Operand as MethodReference)
+                    .Where(method => method != null).Select(method => method.Name), Does.Contain("GetRootGameObjects"));
+
+                TypeDefinition session = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == "ManyRadiances.Runtime.RotaelisArenaSession");
+                MethodDefinition apply = session.Methods.Single(method => method.Name == "TryApply");
+                MethodDefinition begin = session.Methods.Single(method => method.Name == "BeginScene");
+                string[] fields = new[] { apply, begin }.SelectMany(method => method.Body.Instructions)
+                    .Select(instruction => instruction.Operand as FieldReference)
+                    .Where(field => field != null).Select(field => field.Name).Distinct().ToArray();
+                Assert.That(fields, Does.Contain("_sceneHandle"));
+                Assert.That(fields, Does.Contain("_applied"));
+            }
+        }
+
+        [Test]
+        public void Rotaelis_music_session_clones_and_conditionally_restores_the_action_cue()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(RotaelisRadianceAdapter).Assembly.Location))
+            {
+                TypeDefinition session = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == "ManyRadiances.Runtime.RotaelisMusicCueSession");
+                MethodDefinition prepare = session.Methods.Single(method => method.Name == "PrepareBeforeModulePatch");
+                Assert.That(prepare.Body.Instructions.Select(instruction => instruction.Operand as MethodReference)
+                    .Where(method => method != null).Select(method => method.Name), Does.Contain("Instantiate"));
+                MethodDefinition end = session.Methods.Single(method => method.Name == "EndScene");
+                string[] calls = end.Body.Instructions.Select(instruction => instruction.Operand as MethodReference)
+                    .Where(method => method != null).Select(method => method.Name).ToArray();
+                Assert.That(calls, Does.Contain("set_Value"));
+                Assert.That(calls, Does.Contain("Destroy"));
+            }
+        }
+
+        [Test]
+        public void Statue_preview_never_calls_logical_dream_owner_or_state_mutators()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(RadianceStatueController).Assembly.Location))
+            {
+                TypeDefinition controller = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == typeof(RadianceStatueController).FullName);
+                string[] calls = controller.Methods.Where(method => method.HasBody)
+                    .SelectMany(method => method.Body.Instructions)
+                    .Select(instruction => instruction.Operand as MethodReference)
+                    .Where(method => method != null).Select(method => method.Name).ToArray();
+                Assert.That(calls, Does.Not.Contain("SetOwner"));
+                Assert.That(calls, Does.Not.Contain("SetDreamVersion"));
+                Assert.That(calls, Does.Not.Contain("SetState"));
+            }
+        }
+
+        [Test]
+        public void PlayerData_tracker_preserves_a_later_external_debug_write()
+        {
+            List<string> messages = new List<string>();
+            using (RuntimeLog log = new RuntimeLog(messages.Add, messages.Add, messages.Add))
+            {
+                PlayerData player = (PlayerData)System.Runtime.Serialization.FormatterServices
+                    .GetUninitializedObject(typeof(PlayerData));
+                player.isInvincible = false;
+                Type trackerType = typeof(ModuleManifest).Assembly.GetType(
+                    "ManyRadiances.Runtime.PlayerDataMutationTracker", true);
+                object tracker = Activator.CreateInstance(trackerType, log.ForModule("debug-boundary"));
+                trackerType.GetMethod("SetInvincibility").Invoke(tracker, new object[] { player, true });
+
+                player.isInvincible = false; // Simulates a later Debug/other-mod write.
+                trackerType.GetMethod("Restore").Invoke(tracker, null);
+
+                Assert.That(player.isInvincible, Is.False);
+                Assert.That(messages.Any(value => value.Contains(
+                    "Preserved externally changed PlayerData.isInvincible=False")), Is.True);
+            }
+        }
+
+        [Test]
         public void Dependency_validation_rejects_missing_mod_and_bundled_shared_library()
         {
             ModuleManifest manifest = CreateModule("dependency-test", "legacyMutator");
@@ -189,6 +296,33 @@ namespace ManyRadiances.Tests
             Assert.That(lines.Count(line => line.Contains("[EXTERNAL/UNITY-Exception]")), Is.EqualTo(1));
             Assert.That(lines.Count(line => line.Contains("stack-marker")), Is.EqualTo(1));
             Assert.That(lines.Any(line => line.Contains("Suppressed 49 repeated message(s)")), Is.True);
+        }
+
+        [Test]
+        public void Internal_keyed_log_keeps_first_stack_and_summarizes_repeats()
+        {
+            string diagnosticRoot = Path.Combine(_root, "InternalRateLimitRoot");
+            string path;
+            Exception failure;
+            try { throw new InvalidOperationException("internal-stack-marker"); }
+            catch (Exception exception) { failure = exception; }
+
+            using (RuntimeLog log = new RuntimeLog(_ => { }, _ => { }, _ => { }, diagnosticRoot))
+            {
+                path = log.SessionLogPath;
+                ModuleLog module = log.ForModule("rate-test");
+                for (int index = 0; index < 40; index++)
+                    module.ErrorLimited("same-operation", failure, "Repeated module operation");
+                module.InfoOnce("activation", "single activation marker");
+                module.InfoOnce("activation", "must not be written");
+                log.Flush();
+            }
+
+            string contents = File.ReadAllText(path);
+            Assert.That(Count(contents, "RuntimeTests.Internal_keyed_log_keeps_first_stack"), Is.EqualTo(1));
+            Assert.That(contents, Does.Contain("Suppressed 39 repeated internal message(s)"));
+            Assert.That(Count(contents, "single activation marker"), Is.EqualTo(1));
+            Assert.That(contents, Does.Not.Contain("must not be written"));
         }
 
         [Test]
@@ -328,6 +462,17 @@ namespace ManyRadiances.Tests
             Assert.That(second, Is.EqualTo(normalized));
             Assert.That(File.GetLastWriteTimeUtc(second), Is.EqualTo(firstWrite));
             Assert.That(Sha256(descriptor.SourceAssemblyPath), Is.EqualTo(sourceHashBefore));
+            string markerPath = Path.Combine(Path.GetDirectoryName(normalized), "cache.json");
+            Dictionary<string, object> marker = JsonConvert.DeserializeObject<Dictionary<string, object>>(
+                File.ReadAllText(markerPath));
+            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(9));
+
+            marker["NormalizerVersion"] = 8;
+            File.WriteAllText(markerPath, JsonConvert.SerializeObject(marker, Formatting.Indented));
+            File.WriteAllText(normalized, "stale-v8-cache");
+            normalized = normalizer.Normalize(descriptor);
+            marker = JsonConvert.DeserializeObject<Dictionary<string, object>>(File.ReadAllText(markerPath));
+            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(9));
             using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(normalized))
             {
                 Assert.That(assembly.Name.Name, Does.StartWith("ManyRadiances.Module.normalize_me."));
@@ -620,7 +765,9 @@ namespace ManyRadiances.Tests
                         Assert.That(resources, Has.Length.EqualTo(13));
                         Assert.That(resources, Does.Contain("PURITY.Resources.Halo0.png"));
                         Assert.That(resources, Does.Contain("PURITY.Resources.Halo1.png"));
+                        Assert.That(resources, Does.Contain("PURITY.Resources.bgm1.wav"));
                         Assert.That(resources, Does.Contain("PURITY.Resources.bgm2.wav"));
+                        AssertRotaelisArenaRewrite(assembly, "PURITY.PURITY/ChangeColor");
                     }
                 }
                 if (module.Id == "sunset-radiance")
@@ -628,16 +775,8 @@ namespace ManyRadiances.Tests
                     using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(normalized))
                     {
                         Assert.That(assembly.MainModule.Resources, Is.Empty);
-                        MethodDefinition changeStart = assembly.MainModule.Types.SelectMany(Flatten)
-                            .Single(type => type.FullName ==
-                                "SETTINGSUN_RADIANCE.SUNSET_RADIANCE/ChangeColor")
-                            .Methods.Single(method => method.Name == "ChangeStart");
-                        MethodReference proxy = changeStart.Body.Instructions
-                            .Select(instruction => instruction.Operand as MethodReference)
-                            .Single(method => method != null);
-                        Assert.That(proxy.DeclaringType.FullName,
-                            Is.EqualTo("ManyRadiances.Runtime.SunsetArenaCompatibilityProxy"));
-                        Assert.That(proxy.Name, Is.EqualTo("ChangeStart"));
+                        AssertRotaelisArenaRewrite(assembly,
+                            "SETTINGSUN_RADIANCE.SUNSET_RADIANCE/ChangeColor");
                     }
                 }
                 if (module.Id != "aura-radiance") continue;
@@ -1014,6 +1153,42 @@ namespace ManyRadiances.Tests
             using (FileStream stream = File.OpenRead(path))
             using (SHA256 sha = SHA256.Create())
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty).ToLowerInvariant();
+        }
+
+        private static int Count(string text, string value)
+        {
+            int count = 0;
+            int index = 0;
+            while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+            {
+                count++;
+                index += value.Length;
+            }
+            return count;
+        }
+
+        private static void AssertRotaelisArenaRewrite(AssemblyDefinition assembly, string typeName)
+        {
+            TypeDefinition type = assembly.MainModule.Types.SelectMany(Flatten)
+                .Single(value => value.FullName == typeName);
+            foreach (string methodName in new[] { "ChangeStart", "FixedUpdate" })
+            {
+                MethodDefinition method = type.Methods.Single(value => value.Name == methodName);
+                MethodReference proxy = method.Body.Instructions
+                    .Select(instruction => instruction.Operand as MethodReference)
+                    .Single(value => value != null);
+                Assert.That(proxy.DeclaringType.FullName,
+                    Is.EqualTo("ManyRadiances.Runtime.RotaelisArenaCompatibilityProxy"));
+                Assert.That(proxy.Name, Is.EqualTo(methodName));
+            }
+            TypeDefinition away = assembly.MainModule.Types.SelectMany(Flatten)
+                .Single(value => value.FullName == typeName.Replace("/ChangeColor", "/Away"));
+            MethodReference zoomProxy = away.Methods.Single(value => value.Name == "FixedUpdate")
+                .Body.Instructions.Select(instruction => instruction.Operand as MethodReference)
+                .Single(value => value != null);
+            Assert.That(zoomProxy.DeclaringType.FullName,
+                Is.EqualTo("ManyRadiances.Runtime.RotaelisArenaCompatibilityProxy"));
+            Assert.That(zoomProxy.Name, Is.EqualTo("AwayFixedUpdate"));
         }
 
         private static string RepositoryRoot() => Path.GetFullPath(Path.Combine(

@@ -33,7 +33,7 @@ namespace ManyRadiances
             ComposeRuntime();
         }
 
-        public override string GetVersion() => "0.4.0.2-experimental";
+        public override string GetVersion() => "0.4.0.3-experimental";
 
         public override List<(string, string)> GetPreloadNames()
         {

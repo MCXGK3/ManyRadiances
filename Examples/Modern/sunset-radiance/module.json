@@ -32,7 +32,7 @@
   },
   "cleanup": {
     "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [],
-    "restoreInstanceFields": ["GameCameras::tk2dCam.ZoomFactor"],
+    "restoreInstanceFields": [],
     "resetStaticFields": [],
     "allowedPersistentTypes": ["SETTINGSUN_RADIANCE.SUNSET_RADIANCE"]
   },

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UObject = UnityEngine.Object;
@@ -24,6 +25,7 @@ namespace ManyRadiances.Runtime
         private Texture2D[] _purityTextures;
         private bool _started;
         private string _lastBlockedDreamToggle;
+        private string _appliedFingerprint;
 
         public RadianceStatueController(
             ModuleCatalog catalog,
@@ -74,24 +76,34 @@ namespace ManyRadiances.Runtime
 
         public void RefreshNow()
         {
-            if (!string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
-                    Workshop, StringComparison.Ordinal)) return;
-            GameObject statue = GameObject.Find("GG_Statue_Radiance");
+            Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (!string.Equals(scene.name, Workshop, StringComparison.Ordinal)) return;
+            GameObject statue = RotaelisArenaCompatibilityProxy.FindInScene(scene, "GG_Statue_Radiance");
             if (statue == null) return;
             EnsureSnapshot(statue);
-            _snapshot.Restore();
-            DestroyHaloPreview();
 
             ModuleDescriptor module = PendingManagedModule();
+            string mode = module == null ? "vanilla" : _loadouts.Pending.GetMode(module.Id) ?? "normal";
+            string fingerprint = $"{scene.handle}:{statue.GetInstanceID()}:{module?.Id ?? "vanilla"}:{mode}";
+            if (string.Equals(_appliedFingerprint, fingerprint, StringComparison.OrdinalIgnoreCase)) return;
+
+            _snapshot.Restore();
+            DestroyHaloPreview();
             if (module == null)
             {
-                _log.Info("Restored vanilla Radiance statue preview");
+                _appliedFingerprint = fingerprint;
+                _log.InfoOnce("statue.preview." + fingerprint, "Restored vanilla Radiance statue preview");
                 return;
             }
 
-            string mode = _loadouts.Pending.GetMode(module.Id) ?? "normal";
             ApplyManagedVisual(statue, module.Id, mode);
-            _log.Info($"Applied immediate statue preview: module={module.Id}; mode={mode}");
+            _snapshot.CaptureLastWritten();
+            _appliedFingerprint = fingerprint;
+            if (!_snapshot.LogicalFieldsUnchanged())
+                _log.WarnLimited("statue.logical-mutation." + scene.handle,
+                    "Radiance statue logical fields changed during a visual-only preview; no logical value was restored");
+            _log.InfoOnce("statue.preview." + fingerprint,
+                $"Applied immediate statue preview: module={module.Id}; mode={mode}; fingerprint={fingerprint}");
         }
 
         private void SceneLoaded(Scene scene, LoadSceneMode mode)
@@ -99,6 +111,7 @@ namespace ManyRadiances.Runtime
             _snapshot = null;
             _haloRoot = null;
             _lastBlockedDreamToggle = null;
+            _appliedFingerprint = null;
             if (!string.Equals(scene.name, Workshop, StringComparison.Ordinal)) return;
             RefreshNow();
             if (GameManager.instance != null)
@@ -139,6 +152,11 @@ namespace ManyRadiances.Runtime
                                               StringComparison.Ordinal);
             if (!ownsRadianceSelection)
             {
+                if (string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, Workshop,
+                        StringComparison.Ordinal) &&
+                    string.Equals(statue?.gameObject?.name, "GG_Statue_Radiance", StringComparison.Ordinal) &&
+                    selected == null && _snapshot != null)
+                    RestorePreview();
                 orig(self, collision);
                 return;
             }
@@ -151,7 +169,7 @@ namespace ManyRadiances.Runtime
                 _log.Info($"Blocked native Radiance dream-nail toggle; options own selection " +
                           $"module={selected.Id}; mode={mode}");
             }
-            RefreshNow();
+            RefreshNow(); // fingerprinted no-op in the common repeated-collider case
         }
 
         private static BossStatue ResolveStatue(BossStatueDreamToggle toggle)
@@ -175,18 +193,28 @@ namespace ManyRadiances.Runtime
             Transform lit = dreamSwitch?.Find("lit_pieces");
             Transform baseGlow = lit?.Find("Base Glow");
             ParticleSystem particles = dreamSwitch?.Find("Statue Pt")?.GetComponent<ParticleSystem>();
+            Scene scene = statue.scene;
+            GameObject originalMesh = RotaelisArenaCompatibilityProxy.FindInScene(
+                scene, "GG_statues_0006_5 (1)");
+            GameObject plaque = statue.transform.Find("Base/Plaque")?.gameObject;
             _snapshot = new StatueSnapshot(
-                statue.GetInstanceID(), dreamSwitch?.gameObject, lit?.gameObject,
+                statue, dreamSwitch?.gameObject, lit?.gameObject,
                 FindObject(dreamSwitch, "GG_statue_plinth_dream"),
                 FindObject(dreamSwitch, "GG_statue_plinth_orb_off"),
+                originalMesh, plaque,
                 particles,
                 new[]
                 {
                     FindRenderer(lit, "haze"), FindRenderer(lit, "plinth_glow"),
                     FindRenderer(lit, "dream_glowy_guy")
                 },
-                new[] { dreamSwitch, baseGlow, particles?.transform },
+                new[]
+                {
+                    lit, dreamSwitch?.Find("GG_statue_plinth_dream"),
+                    dreamSwitch?.Find("GG_statue_plinth_orb_off"), baseGlow, particles?.transform
+                },
                 baseGlow?.GetComponent<tk2dSprite>());
+            _appliedFingerprint = null;
         }
 
         private void ApplyManagedVisual(GameObject statue, string moduleId, string mode)
@@ -198,11 +226,11 @@ namespace ManyRadiances.Runtime
             dreamSwitch.gameObject.SetActive(true);
             SetActive(dreamSwitch, "GG_statue_plinth_dream", true);
             SetActive(dreamSwitch, "GG_statue_plinth_orb_off", true);
-            lit.gameObject.SetActive(hard);
+            lit.gameObject.SetActive(true);
 
             if (string.Equals(moduleId, "purity-radiance", StringComparison.OrdinalIgnoreCase))
             {
-                ApplyPurityStatuePlacement(dreamSwitch, lit);
+                ApplyPurityStatuePlacement(statue, dreamSwitch, lit);
                 SetColor(lit, "haze", new Color(1f, 0.26f, 0.20f, 1f));
                 SetColor(lit, "plinth_glow", new Color(1f, 0.67f, 0.71f, 1f));
                 SetColor(lit, "dream_glowy_guy", Color.white);
@@ -225,10 +253,22 @@ namespace ManyRadiances.Runtime
             }
         }
 
-        private static void ApplyPurityStatuePlacement(Transform dreamSwitch, Transform lit)
+        private static void ApplyPurityStatuePlacement(GameObject statue, Transform dreamSwitch, Transform lit)
         {
             SetActive(dreamSwitch, "GG_statue_plinth_dream", false);
-            dreamSwitch.position = new Vector3(247.24f, 35.89f, 0.24f);
+            GameObject originalMesh = RotaelisArenaCompatibilityProxy.FindInScene(
+                statue.scene, "GG_statues_0006_5 (1)");
+            if (originalMesh != null) originalMesh.SetActive(false);
+            GameObject plaque = statue.transform.Find("Base/Plaque")?.gameObject;
+            if (plaque != null) plaque.SetActive(false);
+
+            Vector3 delta = new Vector3(247.24f, 35.89f, 0.24f) - dreamSwitch.position;
+            foreach (Transform visual in new[]
+                     {
+                         lit, dreamSwitch.Find("GG_statue_plinth_dream"),
+                         dreamSwitch.Find("GG_statue_plinth_orb_off")
+                     })
+                if (visual != null) visual.position += delta;
             Transform baseGlow = lit?.Find("Base Glow");
             if (baseGlow != null)
             {
@@ -310,6 +350,7 @@ namespace ManyRadiances.Runtime
             _snapshot?.Restore();
             DestroyHaloPreview();
             _snapshot = null;
+            _appliedFingerprint = null;
         }
 
         private void DestroyHaloPreview()
@@ -333,46 +374,51 @@ namespace ManyRadiances.Runtime
 
         private sealed class StatueSnapshot
         {
-            private readonly GameObject[] _objects;
-            private readonly bool[] _active;
-            private readonly SpriteRenderer[] _renderers;
-            private readonly Color[] _colors;
+            private readonly ActiveSnapshot[] _objects;
+            private readonly RendererSnapshot[] _renderers;
             private readonly TransformSnapshot[] _transforms;
-            private readonly tk2dSprite _baseGlow;
-            private readonly Color _baseGlowColor;
-            private readonly ParticleSystem _particles;
-            private readonly ParticleSystem.MinMaxGradient _particleColor;
-            public StatueSnapshot(int statueId, GameObject dreamSwitch, GameObject lit, GameObject plinth,
-                GameObject orb, ParticleSystem particles, SpriteRenderer[] renderers,
+            private readonly Tk2dColorSnapshot _baseGlow;
+            private readonly ParticleColorSnapshot _particles;
+            private readonly StatueLogicalFingerprint _logicalBaseline;
+
+            public StatueSnapshot(GameObject statue, GameObject dreamSwitch, GameObject lit, GameObject plinth,
+                GameObject orb, GameObject originalMesh, GameObject plaque, ParticleSystem particles,
+                SpriteRenderer[] renderers,
                 Transform[] transforms, tk2dSprite baseGlow)
             {
-                StatueId = statueId;
-                _objects = new[] { dreamSwitch, lit, plinth, orb };
-                _active = _objects.Select(value => value != null && value.activeSelf).ToArray();
-                _renderers = renderers;
-                _colors = renderers.Select(value => value == null ? Color.white : value.color).ToArray();
+                StatueId = statue.GetInstanceID();
+                _objects = new[] { dreamSwitch, lit, plinth, orb, originalMesh, plaque }
+                    .Where(value => value != null).Select(value => new ActiveSnapshot(value)).ToArray();
+                _renderers = renderers.Where(value => value != null)
+                    .Select(value => new RendererSnapshot(value)).ToArray();
                 _transforms = transforms.Where(value => value != null)
                     .Select(value => new TransformSnapshot(value)).ToArray();
-                _baseGlow = baseGlow;
-                _baseGlowColor = baseGlow == null ? Color.white : baseGlow.color;
-                _particles = particles;
-                _particleColor = particles == null
-                    ? new ParticleSystem.MinMaxGradient(Color.white)
-                    : particles.main.startColor;
+                _baseGlow = baseGlow == null ? null : new Tk2dColorSnapshot(baseGlow);
+                _particles = particles == null ? null : new ParticleColorSnapshot(particles);
+                _logicalBaseline = new StatueLogicalFingerprint(statue);
             }
+
             public int StatueId { get; }
+
+            public void CaptureLastWritten()
+            {
+                foreach (ActiveSnapshot value in _objects) value.CaptureLast();
+                foreach (RendererSnapshot value in _renderers) value.CaptureLast();
+                foreach (TransformSnapshot value in _transforms) value.CaptureLast();
+                _baseGlow?.CaptureLast();
+                _particles?.CaptureLast();
+            }
+
             public void Restore()
             {
-                for (int index = 0; index < _objects.Length; index++) if (_objects[index] != null) _objects[index].SetActive(_active[index]);
-                for (int index = 0; index < _renderers.Length; index++) if (_renderers[index] != null) _renderers[index].color = _colors[index];
-                foreach (TransformSnapshot transform in _transforms) transform.Restore();
-                if (_baseGlow != null) _baseGlow.color = _baseGlowColor;
-                if (_particles != null)
-                {
-                    ParticleSystem.MainModule main = _particles.main;
-                    main.startColor = _particleColor;
-                }
+                foreach (ActiveSnapshot value in _objects) value.RestoreIfOwned();
+                foreach (RendererSnapshot value in _renderers) value.RestoreIfOwned();
+                foreach (TransformSnapshot value in _transforms) value.RestoreIfOwned();
+                _baseGlow?.RestoreIfOwned();
+                _particles?.RestoreIfOwned();
             }
+
+            public bool LogicalFieldsUnchanged() => _logicalBaseline.EqualsCurrent();
         }
 
         private sealed class TransformSnapshot
@@ -381,6 +427,9 @@ namespace ManyRadiances.Runtime
             private readonly Vector3 _position;
             private readonly Quaternion _rotation;
             private readonly Vector3 _localScale;
+            private Vector3 _lastPosition;
+            private Quaternion _lastRotation;
+            private Vector3 _lastScale;
 
             public TransformSnapshot(Transform transform)
             {
@@ -388,16 +437,122 @@ namespace ManyRadiances.Runtime
                 _position = transform.position;
                 _rotation = transform.rotation;
                 _localScale = transform.localScale;
+                CaptureLast();
             }
 
-            public void Restore()
+            public void CaptureLast()
             {
                 if (_transform == null) return;
+                _lastPosition = _transform.position;
+                _lastRotation = _transform.rotation;
+                _lastScale = _transform.localScale;
+            }
+
+            public void RestoreIfOwned()
+            {
+                if (_transform == null || !Approximately(_transform.position, _lastPosition) ||
+                    Quaternion.Angle(_transform.rotation, _lastRotation) > 0.01f ||
+                    !Approximately(_transform.localScale, _lastScale)) return;
                 _transform.position = _position;
                 _transform.rotation = _rotation;
                 _transform.localScale = _localScale;
             }
         }
+
+        private sealed class ActiveSnapshot
+        {
+            private readonly GameObject _target;
+            private readonly bool _original;
+            private bool _last;
+            public ActiveSnapshot(GameObject target) { _target = target; _original = target.activeSelf; CaptureLast(); }
+            public void CaptureLast() { if (_target != null) _last = _target.activeSelf; }
+            public void RestoreIfOwned() { if (_target != null && _target.activeSelf == _last) _target.SetActive(_original); }
+        }
+
+        private sealed class RendererSnapshot
+        {
+            private readonly SpriteRenderer _target;
+            private readonly Color _original;
+            private Color _last;
+            public RendererSnapshot(SpriteRenderer target) { _target = target; _original = target.color; CaptureLast(); }
+            public void CaptureLast() { if (_target != null) _last = _target.color; }
+            public void RestoreIfOwned() { if (_target != null && Approximately(_target.color, _last)) _target.color = _original; }
+        }
+
+        private sealed class Tk2dColorSnapshot
+        {
+            private readonly tk2dSprite _target;
+            private readonly Color _original;
+            private Color _last;
+            public Tk2dColorSnapshot(tk2dSprite target) { _target = target; _original = target.color; CaptureLast(); }
+            public void CaptureLast() { if (_target != null) _last = _target.color; }
+            public void RestoreIfOwned() { if (_target != null && Approximately(_target.color, _last)) _target.color = _original; }
+        }
+
+        private sealed class ParticleColorSnapshot
+        {
+            private readonly ParticleSystem _target;
+            private readonly ParticleSystem.MinMaxGradient _original;
+            private ParticleSystem.MinMaxGradient _last;
+            public ParticleColorSnapshot(ParticleSystem target) { _target = target; _original = target.main.startColor; CaptureLast(); }
+            public void CaptureLast() { if (_target != null) _last = _target.main.startColor; }
+            public void RestoreIfOwned()
+            {
+                if (_target == null || !Approximately(_target.main.startColor.color, _last.color)) return;
+                ParticleSystem.MainModule main = _target.main;
+                main.startColor = _original;
+            }
+        }
+
+        private sealed class StatueLogicalFingerprint
+        {
+            private static readonly string[] BossFields =
+                { "dreamBossScene", "dreamStatueStatePD", "dreamBossDetails" };
+            private static readonly string[] ToggleFields = { "bossStatue", "colorFaders" };
+            private readonly GameObject _statue;
+            private readonly string _value;
+
+            public StatueLogicalFingerprint(GameObject statue)
+            {
+                _statue = statue;
+                _value = Capture(statue);
+            }
+
+            public bool EqualsCurrent() => string.Equals(_value, Capture(_statue), StringComparison.Ordinal);
+
+            private static string Capture(GameObject statue)
+            {
+                if (statue == null) return "missing";
+                BossStatue boss = statue.GetComponent<BossStatue>();
+                BossStatueDreamToggle toggle = statue.GetComponentInChildren<BossStatueDreamToggle>(true);
+                List<string> values = new List<string>
+                {
+                    "usingDream=" + (boss != null && boss.UsingDreamVersion)
+                };
+                foreach (string name in BossFields) values.Add("boss." + name + "=" + Identity(ReadField(boss, name)));
+                foreach (string name in ToggleFields) values.Add("toggle." + name + "=" + Identity(ReadField(toggle, name)));
+                return string.Join("|", values);
+            }
+
+            private static object ReadField(object target, string name) => target?.GetType().GetField(name,
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(target);
+
+            private static string Identity(object value)
+            {
+                if (value == null) return "null";
+                if (value is string text) return "string:" + text;
+                if (value is UObject unityObject) return unityObject == null ? "destroyed" :
+                    "unity:" + unityObject.GetInstanceID();
+                Type type = value.GetType();
+                return type.IsValueType ? type.FullName + ":" + value :
+                    type.FullName + ":ref" + RuntimeHelpers.GetHashCode(value);
+            }
+        }
+
+        private static bool Approximately(Color left, Color right) =>
+            Mathf.Abs(left.r - right.r) < 0.001f && Mathf.Abs(left.g - right.g) < 0.001f &&
+            Mathf.Abs(left.b - right.b) < 0.001f && Mathf.Abs(left.a - right.a) < 0.001f;
+        private static bool Approximately(Vector3 left, Vector3 right) => (left - right).sqrMagnitude < 0.0001f;
     }
 
     internal sealed class StatueHaloSpinner : MonoBehaviour

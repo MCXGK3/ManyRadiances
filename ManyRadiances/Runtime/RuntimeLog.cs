@@ -11,7 +11,9 @@ namespace ManyRadiances.Runtime
     public sealed class RuntimeLog : IDisposable
     {
         private const int MaxExternalMessageKeys = 128;
+        private const int MaxInternalMessageKeys = 256;
         private static readonly TimeSpan ExternalRepeatWindow = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan InternalRepeatWindow = TimeSpan.FromSeconds(10);
 
         private readonly Action<string> _info;
         private readonly Action<string> _warning;
@@ -19,6 +21,9 @@ namespace ManyRadiances.Runtime
         private readonly Queue<string> _recent = new Queue<string>();
         private readonly Dictionary<string, ExternalRepeatState> _externalRepeats =
             new Dictionary<string, ExternalRepeatState>(StringComparer.Ordinal);
+        private readonly Dictionary<string, InternalRepeatState> _internalRepeats =
+            new Dictionary<string, InternalRepeatState>(StringComparer.Ordinal);
+        private readonly HashSet<string> _onceKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly object _gate = new object();
         private StreamWriter _sessionWriter;
         private bool _disposed;
@@ -45,6 +50,24 @@ namespace ManyRadiances.Runtime
         public void Info(string message) => Write("INFO", message, _info);
         public void Warn(string message) => Write("WARN", message, _warning);
         public void Error(string message) => Write("ERROR", message, _error);
+
+        public void InfoOnce(string key, string message)
+        {
+            lock (_gate)
+            {
+                if (_disposed || !_onceKeys.Add(key ?? message ?? string.Empty)) return;
+            }
+            Info(message);
+        }
+
+        public void WarnLimited(string key, string message) =>
+            WriteLimited("WARN", key, message, _warning);
+
+        public void ErrorLimited(string key, Exception exception, string operation)
+        {
+            string message = $"{operation} failed: {exception}";
+            WriteLimited("ERROR", key, message, _error);
+        }
 
         public void CaptureExternal(string source, string message, string stackTrace = null)
         {
@@ -93,6 +116,7 @@ namespace ManyRadiances.Runtime
             lock (_gate)
             {
                 FlushExternalSummaries();
+                FlushInternalSummaries();
                 try { _sessionWriter?.Flush(); }
                 catch (Exception) { }
             }
@@ -106,6 +130,7 @@ namespace ManyRadiances.Runtime
                 try
                 {
                     FlushExternalSummaries();
+                    FlushInternalSummaries();
                     WriteFileLine("SESSION", "Session log closed");
                     _sessionWriter?.Flush();
                     _sessionWriter?.Dispose();
@@ -130,6 +155,46 @@ namespace ManyRadiances.Runtime
             }
 
             sink(line);
+        }
+
+        private void WriteLimited(string level, string key, string message, Action<string> sink)
+        {
+            string normalizedKey = level + ":" + (key ?? FirstLine(message));
+            string summary = null;
+            bool emit = true;
+            DateTime now = DateTime.UtcNow;
+            lock (_gate)
+            {
+                if (_disposed) return;
+                if (_internalRepeats.TryGetValue(normalizedKey, out InternalRepeatState state))
+                {
+                    if (now - state.LastSeenUtc <= InternalRepeatWindow)
+                    {
+                        state.SuppressedCount++;
+                        state.LastSeenUtc = now;
+                        emit = false;
+                    }
+                    else
+                    {
+                        summary = state.FormatSummary();
+                        state.Reset(now, FirstLine(message));
+                    }
+                }
+                else
+                {
+                    if (_internalRepeats.Count >= MaxInternalMessageKeys)
+                    {
+                        InternalRepeatState oldest = _internalRepeats.Values
+                            .OrderBy(value => value.LastSeenUtc).First();
+                        summary = oldest.FormatSummary();
+                        _internalRepeats.Remove(oldest.Key);
+                    }
+                    _internalRepeats[normalizedKey] =
+                        new InternalRepeatState(normalizedKey, level, FirstLine(message), now);
+                }
+            }
+            if (!string.IsNullOrEmpty(summary)) Write(level, summary, sink);
+            if (emit) Write(level, message, sink);
         }
 
         private void TryOpenSessionLog(string diagnosticRoot)
@@ -173,6 +238,17 @@ namespace ManyRadiances.Runtime
             {
                 WriteExternalSummary(state);
                 state.Reset(state.LastSeenUtc);
+            }
+        }
+
+        private void FlushInternalSummaries()
+        {
+            foreach (InternalRepeatState state in _internalRepeats.Values)
+            {
+                string summary = state.FormatSummary();
+                if (!string.IsNullOrEmpty(summary))
+                    WriteFileLine(state.Level + "/SUMMARY", summary);
+                state.Reset(state.LastSeenUtc, state.Preview);
             }
         }
 
@@ -238,22 +314,62 @@ namespace ManyRadiances.Runtime
                 SuppressedCount = 0;
             }
         }
+
+        private sealed class InternalRepeatState
+        {
+            internal InternalRepeatState(string key, string level, string preview, DateTime now)
+            {
+                Key = key;
+                Level = level;
+                Reset(now, preview);
+            }
+
+            internal string Key { get; }
+            internal string Level { get; }
+            internal string Preview { get; private set; }
+            internal DateTime FirstSeenUtc { get; private set; }
+            internal DateTime LastSeenUtc { get; set; }
+            internal int SuppressedCount { get; set; }
+
+            internal void Reset(DateTime now, string preview)
+            {
+                Preview = preview;
+                FirstSeenUtc = now;
+                LastSeenUtc = now;
+                SuppressedCount = 0;
+            }
+
+            internal string FormatSummary()
+            {
+                if (SuppressedCount < 1) return null;
+                double seconds = Math.Max(0, (LastSeenUtc - FirstSeenUtc).TotalSeconds);
+                return $"Suppressed {SuppressedCount} repeated internal message(s) over {seconds:F1}s: {Preview}";
+            }
+        }
     }
 
     public sealed class ModuleLog
     {
         private readonly RuntimeLog _owner;
         private readonly string _prefix;
+        private readonly string _keyPrefix;
 
         internal ModuleLog(RuntimeLog owner, string moduleId)
         {
             _owner = owner;
             _prefix = $"[Module:{moduleId}] ";
+            _keyPrefix = (moduleId ?? "unknown") + ":";
         }
 
         public void Info(string message) => _owner.Info(_prefix + message);
         public void Warn(string message) => _owner.Warn(_prefix + message);
         public void Error(string message) => _owner.Error(_prefix + message);
+        public void InfoOnce(string key, string message) =>
+            _owner.InfoOnce(_keyPrefix + key, _prefix + message);
+        public void WarnLimited(string key, string message) =>
+            _owner.WarnLimited(_keyPrefix + key, _prefix + message);
+        public void ErrorLimited(string key, Exception exception, string operation) =>
+            _owner.ErrorLimited(_keyPrefix + key, exception, _prefix + operation);
         public void Error(Exception exception, string operation) =>
             Error($"{operation} failed: {exception}");
     }

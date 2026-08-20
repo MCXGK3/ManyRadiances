@@ -36,7 +36,7 @@
   },
   "cleanup": {
     "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [],
-    "restoreInstanceFields": ["GameCameras::tk2dCam.ZoomFactor"],
+    "restoreInstanceFields": [],
     "resetStaticFields": [], "allowedPersistentTypes": ["PURITY.PURITY"]
   },
   "sourceUrl": "https://github.com/Rotaelis/PURITY",

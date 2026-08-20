@@ -116,7 +116,8 @@ namespace ManyRadiances.Runtime
                 AddUnique(manifest.RequiresMods, "HKMirror");
                 AddUnique(manifest.Cleanup.AllowedPersistentTypes, "SETTINGSUN_RADIANCE.SUNSET_RADIANCE");
             }
-            AddUnique(manifest.Cleanup.RestoreInstanceFields, "GameCameras::tk2dCam.ZoomFactor");
+            manifest.Cleanup.RestoreInstanceFields.RemoveAll(value =>
+                string.Equals(value, "GameCameras::tk2dCam.ZoomFactor", StringComparison.Ordinal));
             log?.Warn($"Upgraded exact {manifest.Id} manifest in memory to the managed Normal/Hard adapter");
             return true;
         }

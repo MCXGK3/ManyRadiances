@@ -3,9 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace ManyRadiances.Runtime
 {
@@ -13,13 +11,11 @@ namespace ManyRadiances.Runtime
     {
         private readonly HashSet<string> _reportedFailures =
             new HashSet<string>(StringComparer.Ordinal);
-        private readonly HashSet<int> _scheduledCallbacks = new HashSet<int>();
         private bool _reportedWrapping;
         private bool _reportedPurityComponent;
         public void BeginActivation(ModuleContext context)
         {
             _reportedFailures.Clear();
-            _scheduledCallbacks.Clear();
             _reportedWrapping = false;
             _reportedPurityComponent = false;
             NeutralizePurityWaveTween(context);
@@ -62,10 +58,7 @@ namespace ManyRadiances.Runtime
                     Action replacement;
                     if (IsPurityFinalCleanup(context, self, state, original))
                         replacement = () => RunPurityFinalCleanupSafely(context, self.gameObject);
-                    else if (IsSunsetArenaInitialization(context, self, state, original))
-                        replacement = () => ScheduleSunsetArenaInitialization(context, original);
-                    else
-                        replacement = () => InvokeSafely(context, self, state, original);
+                    else replacement = () => InvokeSafely(context, self, state, original);
                     actionField.SetValue(action, replacement);
                     wrapped++;
                 }
@@ -90,96 +83,6 @@ namespace ManyRadiances.Runtime
                 ReportHookFailure(context, operation, exception);
             }
         }
-
-        private void ScheduleSunsetArenaInitialization(ModuleContext context, Action original)
-        {
-            if (context.IsCallbacksBlocked) return;
-            int key = RuntimeHelpers.GetHashCode(original);
-            if (!_scheduledCallbacks.Add(key)) return;
-            MonoBehaviour owner = GameManager.instance;
-            if (owner == null)
-            {
-                ReportHookFailure(context, "Defer Sunset arena initialization",
-                    new InvalidOperationException("GameManager is unavailable"));
-                return;
-            }
-            try
-            {
-                Coroutine coroutine = owner.StartCoroutine(InitializeSunsetArenaWhenReady(context, original));
-                context.Lifetime.TrackCoroutine(owner, coroutine);
-                context.Log.Info("Deferred Sunset arena recolor until its scene objects are ready");
-            }
-            catch (Exception exception)
-            {
-                ReportHookFailure(context, "Defer Sunset arena initialization", exception);
-            }
-        }
-
-        private IEnumerator InitializeSunsetArenaWhenReady(ModuleContext context, Action original)
-        {
-            for (int frame = 0; frame < 120; frame++)
-            {
-                if (context.IsCallbacksBlocked ||
-                    !string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
-                        "GG_Radiance", StringComparison.Ordinal))
-                    yield break;
-                if (SunsetArenaIsReady(context))
-                {
-                    if (SunsetArenaWasAlreadyInitialized())
-                    {
-                        context.Log.Info("Skipped duplicate Sunset arena initialization; scene watcher already applied it");
-                        yield break;
-                    }
-                    try
-                    {
-                        original();
-                        context.Log.Info($"Sunset arena initialization completed after {frame} deferred frame(s)");
-                    }
-                    catch (Exception exception)
-                    {
-                        ReportHookFailure(context, "Deferred Sunset arena initialization", exception);
-                    }
-                    yield break;
-                }
-                yield return null;
-            }
-            ReportHookFailure(context, "Deferred Sunset arena initialization",
-                new TimeoutException("Required GG_Radiance arena objects were not ready within 120 frames"));
-        }
-
-        private static bool SunsetArenaIsReady(ModuleContext context)
-        {
-            GameObject arena = GameObject.Find("GG_Arena_Prefab");
-            GameObject camera = context.Assembly.GetType(
-                    "SETTINGSUN_RADIANCE.SUNSET_RADIANCE", false)?
-                .GetField("Camera", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?
-                .GetValue(null) as GameObject;
-            Type colorType = context.Assembly.GetType(
-                "SETTINGSUN_RADIANCE.SUNSET_RADIANCE+ChangeColor", false);
-            return arena?.transform.Find("BG/throne") != null &&
-                   GameObject.Find("GG_pillar_top") != null &&
-                   FindSceneObject("Godseeker Crowd") != null &&
-                   camera != null && colorType != null && camera.GetComponent(colorType) != null;
-        }
-
-        private static bool SunsetArenaWasAlreadyInitialized()
-        {
-            GameObject crowd = FindSceneObject("Godseeker Crowd");
-            return crowd != null && !crowd.activeSelf;
-        }
-
-        private static GameObject FindSceneObject(string name) =>
-            Resources.FindObjectsOfTypeAll<GameObject>().FirstOrDefault(candidate =>
-                candidate != null && candidate.scene.IsValid() && candidate.scene.isLoaded &&
-                string.Equals(candidate.name, name, StringComparison.Ordinal));
-
-        private static bool IsSunsetArenaInitialization(
-            ModuleContext context, PlayMakerFSM self, FsmState state, Action original) =>
-            string.Equals(context.Descriptor.Id, "sunset-radiance", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(self.gameObject?.name, "Boss Control", StringComparison.Ordinal) &&
-            string.Equals(self.FsmName, "Control", StringComparison.Ordinal) &&
-            string.Equals(state.Name, "Init", StringComparison.Ordinal) &&
-            string.Equals(original.Method.Name, "<PlayMakerFSM_Start>b__77_0", StringComparison.Ordinal);
 
         private static bool IsPurityFinalCleanup(
             ModuleContext context, PlayMakerFSM self, FsmState state, Action original) =>

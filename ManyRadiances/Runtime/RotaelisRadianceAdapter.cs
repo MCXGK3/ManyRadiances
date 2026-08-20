@@ -46,6 +46,7 @@ namespace ManyRadiances.Runtime
 
         private readonly RadianceMaterialSnapshot _materials = new RadianceMaterialSnapshot();
         private readonly RotaelisFsmSafety _fsmSafety = new RotaelisFsmSafety();
+        private RotaelisBattleSession _battleSession;
         private Action _heroUpdate;
         private LanguageGetProxy _language;
         private On.PlayMakerFSM.hook_Start _moduleFsmStart;
@@ -109,10 +110,10 @@ namespace ManyRadiances.Runtime
             DetachKnownHooks();
             InstallBattleHooks();
             SetModeSentinel(context, binding);
-            _heroUpdate?.Invoke();
-            RemoveHostOwnedDreamWatcher(context, binding);
             SetMode(context, binding);
             context.IsCallbacksBlocked = false;
+            _battleSession = new RotaelisBattleSession(context);
+            _battleSession.Start();
             context.Lifetime.CompleteActivationSnapshot(context.OwnedAssemblies);
             context.Log.Info($"Activated {context.Descriptor.Id} in {context.CurrentLoadout.GetMode(context.Descriptor.Id)} mode");
             yield break;
@@ -122,6 +123,8 @@ namespace ManyRadiances.Runtime
         {
             Binding binding = Bindings[context.Descriptor.Id];
             SetModuleEnabled(context, binding, false);
+            _battleSession?.Dispose();
+            _battleSession = null;
             DetachKnownHooks();
             RemoveAttackListGuards(context.Log);
             _materials.Uninstall();
@@ -151,9 +154,28 @@ namespace ManyRadiances.Runtime
                 FindMethod(entryType, "PlayMakerFSM_Start"), true);
             _fsmStart = (orig, self) =>
             {
-                try { _moduleFsmStart(orig, self); }
+                bool originalStarted = false;
+                try
+                {
+                    On.PlayMakerFSM.orig_Start isolatedOrig = target =>
+                    {
+                        originalStarted = true;
+                        orig(target);
+                        _battleSession?.PrepareBeforeModulePatch(target);
+                    };
+                    _moduleFsmStart(isolatedOrig, self);
+                }
                 catch (Exception exception)
                 {
+                    if (!originalStarted)
+                    {
+                        try { orig(self); }
+                        catch (Exception originalException)
+                        {
+                            _fsmSafety.ReportHookFailure(context,
+                                $"Start original FSM {self?.gameObject?.name}/{self?.FsmName}", originalException);
+                        }
+                    }
                     _fsmSafety.ReportHookFailure(context,
                         $"Patch FSM {self?.gameObject?.name}/{self?.FsmName}", exception);
                 }
@@ -163,6 +185,7 @@ namespace ManyRadiances.Runtime
                     {
                         _fsmSafety.AfterModulePatched(context, self);
                         AttachAttackListGuard(context, self);
+                        _battleSession?.AfterModulePatched(self);
                     }
                     catch (Exception exception)
                     {
@@ -201,7 +224,6 @@ namespace ManyRadiances.Runtime
 
         private void InstallBattleHooks()
         {
-            ModHooks.HeroUpdateHook += _heroUpdate;
             On.PlayMakerFSM.Start += _fsmStart;
             if (_takeDamage != null) On.HealthManager.TakeDamage += _takeDamage;
         }

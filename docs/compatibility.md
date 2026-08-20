@@ -9,8 +9,8 @@
 | Omega Radiance | fullReplacement | `omegaRadiance` | Experimental | 专用适配器在动态 Initialize 后显式调用静态 AddComponent，确保读档完成后仍给 GameManager 挂载 AbsFinder；等待游戏复验。 |
 | Any Radiance 3.0 | fullReplacement | `any3Restricted` | Experimental | 精确哈希受限适配；额外修复上游缺失的 Final Hit 字典键，并在离场前恢复 HUD/Hero、Tele Out 动画和场景 GlobalPool；终局带 18 秒保底结算。 |
 | Quasar Radiance | fullReplacement | `any3Restricted` | Experimental | 复用 Any 3 受限架构但保持独立缓存程序集，同样应用终局与共享状态保护。 |
-| PURITY 0.0.3.0 | fullReplacement | `rotaelisRadiance` | Experimental | 精确 DLL 哈希绑定；宿主接管普通/困难、语言和雕像，屏蔽原读档/梦钉 Hook；保留私有 preload/音频并清理战斗 Hook、组件、对象池、相机和静态状态。 |
-| Sunset Radiance 0.0.1.0 | fullReplacement | `rotaelisRadiance` | Experimental | 手上 DLL 对应旧版 `test` 程序集而非 GitHub 当前源码；宿主同样接管三态与雕像，并按旧二进制实际方法安装战斗 Hook。 |
+| PURITY 0.0.3.0 | fullReplacement | `rotaelisRadiance` | Experimental | v9 精确哈希代理；原场景/雕像 Hook 永不运行，当前 scene handle 独占背景/Gate，BGM 使用私有 MusicCue，视觉雕像预览可逆。 |
+| Sunset Radiance 0.0.1.0 | fullReplacement | `rotaelisRadiance` | Experimental | 手上 DLL 对应旧版 `test` 程序集；与 PURITY 共用隔离战斗会话，保留原雕像且不会留下梦钉状态或人群/背景污染。 |
 | AuraRad | fullReplacement | `auraRadiance` | Experimental | 停用除 DDOL/相机/静态贴图和 AuraInfiniteDash 外，还恢复共享 tk2d Material.mainTexture，并按所有权恢复剑雨写入对象池 Sword/Nail 的 Rigidbody2D 零重力与速度；等待循环复验。 |
 | Uradiance | fullReplacement | `uradiance` | Experimental | 精确适配器复用独享 slash preload、追踪 DDOL 并恢复 `slash_go`；仍需游戏循环验收。 |
 | Immortal Light | legacyMutator | `nativeToggle` + scene boundary | Experimental | 顶层 Hook 可卸载，Boss/FSM 改动依赖离场销毁；目前仍保留内置回退。 |

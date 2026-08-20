@@ -10,7 +10,7 @@ namespace ManyRadiances.Runtime
 {
     public sealed class AssemblyNormalizer
     {
-        public const int NormalizerVersion = 8;
+        public const int NormalizerVersion = 9;
         private readonly string _cacheRoot;
         private readonly RuntimeLog _log;
 
@@ -344,6 +344,8 @@ namespace ManyRadiances.Runtime
                 "1b80125a42ed1ea0c50c27553de0336e8acc71cf8d8404d876b9dbb4d1f78f5f";
             const string sunsetHash =
                 "e723866e1f2ee2e023a7901f423cdda437a537acc8faf9e84ef7c0fc150b1bb9";
+            const string purityHash =
+                "d6bf6dfd0af1b648542363b5d05be9cfccb1abab65d0dcfd4e1e4f71e8149dc7";
             int count = 0;
             if (string.Equals(descriptor.Id, "any-radiance-1", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(descriptor.SourceSha256, any1Hash, StringComparison.OrdinalIgnoreCase))
@@ -351,13 +353,35 @@ namespace ManyRadiances.Runtime
                     typeof(Any1CompatibilityProxy).GetMethod(
                         nameof(Any1CompatibilityProxy.StartBeamSweeperClone),
                         new[] { typeof(UnityEngine.MonoBehaviour) }));
+            string rotaelisType = null;
+            string rotaelisAwayType = null;
             if (string.Equals(descriptor.Id, "sunset-radiance", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(descriptor.SourceSha256, sunsetHash, StringComparison.OrdinalIgnoreCase))
-                count += RewriteInstanceMethod(assembly,
-                    "SETTINGSUN_RADIANCE.SUNSET_RADIANCE/ChangeColor", "ChangeStart",
-                    typeof(SunsetArenaCompatibilityProxy).GetMethod(
-                        nameof(SunsetArenaCompatibilityProxy.ChangeStart),
+            {
+                rotaelisType = "SETTINGSUN_RADIANCE.SUNSET_RADIANCE/ChangeColor";
+                rotaelisAwayType = "SETTINGSUN_RADIANCE.SUNSET_RADIANCE/Away";
+            }
+            if (string.Equals(descriptor.Id, "purity-radiance", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(descriptor.SourceSha256, purityHash, StringComparison.OrdinalIgnoreCase))
+            {
+                rotaelisType = "PURITY.PURITY/ChangeColor";
+                rotaelisAwayType = "PURITY.PURITY/Away";
+            }
+            if (rotaelisType != null)
+            {
+                count += RewriteInstanceMethod(assembly, rotaelisType, "ChangeStart",
+                    typeof(RotaelisArenaCompatibilityProxy).GetMethod(
+                        nameof(RotaelisArenaCompatibilityProxy.ChangeStart),
                         new[] { typeof(UnityEngine.MonoBehaviour) }));
+                count += RewriteInstanceMethod(assembly, rotaelisType, "FixedUpdate",
+                    typeof(RotaelisArenaCompatibilityProxy).GetMethod(
+                        nameof(RotaelisArenaCompatibilityProxy.FixedUpdate),
+                        new[] { typeof(UnityEngine.MonoBehaviour) }));
+                count += RewriteInstanceMethod(assembly, rotaelisAwayType, "FixedUpdate",
+                    typeof(RotaelisArenaCompatibilityProxy).GetMethod(
+                        nameof(RotaelisArenaCompatibilityProxy.AwayFixedUpdate),
+                        new[] { typeof(UnityEngine.MonoBehaviour) }));
+            }
             return count;
         }
 

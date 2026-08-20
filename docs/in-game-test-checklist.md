@@ -37,3 +37,14 @@
 - 把已知辐光 DLL 恢复到 Modding API 直接扫描目录，确认宿主锁定内部切换并提示重启。
 
 验收记录至少保存：游戏/Modding API 版本、模块 SHA-256、Loadout、循环数、最大对象/内存值、ModLog 路径和最终支持等级。
+
+## PURITY / Sunset v9 专项顺序
+
+测试前先备份存档，并确认 Diagnostics 中两者的源 SHA-256 与兼容表一致：
+
+1. `Sunset 困难 → 离场 → Uradiance`，在 Uradiance 雕像上挥梦之钉，确认不会触发旧 Sunset 数据，挑战 UI、继续按钮和存档正常。
+2. Sunset 普通/困难各连续进入 10 次；每次检查背景色、隐藏的寻神者人群、音乐、Knight 控制和 ESC。
+3. PURITY 普通/困难各连续进入 10 次；每次检查 BGM、背景、两个 Gate、招式和 throne/pillar 无累计偏移。
+4. 循环 `PURITY → 原版 → Sunset → Uradiance`，每次返回工坊确认原雕像网格、Plaque、梦钉交互和颜色完整恢复。
+5. 战斗中用 DEBUG Mod 改无敌或其他测试状态，离场后确认用户设置仍保留；日志应记录“preserved external/DebugMod”，不能把它审计为模块泄漏。
+6. 日志中每个 scene handle 只应有一次 arena/statue 指纹记录；不应再出现成千上万条重复预览、`ChangeColor` 空引用或旧场景对象实例。

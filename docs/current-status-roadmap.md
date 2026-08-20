@@ -27,7 +27,7 @@ Normalizer 当前会追踪或保护：`DontDestroyOnLoad`、`StartCoroutine`、A
 - Omega、Aura、Any 3、Quasar、Uradiance、Double、旧版 Deferred Finder 等已有专用适配路径。
 - Any 3/Quasar 由宿主统一接管雕像文字和 `GG_Radiance` 注入，屏蔽其存档/五门入口，并保护终局 HUD、Hero、音源、Tele Out 和场景对象池。
 - Aura 会清除 InfiniteDash、DDOL 控制器、精灵/材质/相机状态；0.3.4 新增其剑雨 Rigidbody2D 对象池污染恢复。
-- PURITY 0.0.3.0 与 Sunset 0.0.1.0 已按本地精确 DLL 接入。菜单循环 `普通 → 困难 → 关闭`；宿主屏蔽它们原有的语言、读档和雕像梦钉 Hook，只安装战斗 Hook。PURITY 的 13 个嵌入资源在归一化后保持完整，雕像预览从源 DLL 即时读取两张 Halo 图。
+- PURITY 0.0.3.0 与 Sunset 0.0.1.0 已按本地精确 DLL 接入。菜单循环 `普通 → 困难 → 关闭`；v9 宿主不运行它们原有的 HeroUpdate/场景/读档/雕像梦钉 Hook，以 scene handle 隔离背景、Gate、相机与音乐。PURITY 的 13 个嵌入资源和 BGM 在归一化后保持完整，雕像预览从源 DLL 即时读取两张 Halo 图且不改逻辑字段。
 - Forgotten Light 内置回退会恢复 Sword/Sword Wall 的 FSM action 参数。
 - Any 1/2/Prime、Atomic、Supernova 使用 Deferred Finder 补装，Dumb、Ultimatum、Nightclub、Iron Head、Immortal Light 使用原生场景边界路径；它们仍处于 Experimental。
 - DLL、哈希或前置无效只禁用对应模块；基础替换失败回退原版。
@@ -38,7 +38,7 @@ Normalizer 当前会追踪或保护：`DontDestroyOnLoad`、`StartCoroutine`、A
 
 ### 大型替换
 
-- `PURITY`、`Sunset Radiance`：精确旧 DLL 已进入 Experimental。下一阶段重点验收普通/困难各 10 轮、胜负离场、相机缩放、PURITY 音频/材质与双方对象池；任何未知哈希仍拒绝套用该适配器。
+- `PURITY`、`Sunset Radiance`：精确旧 DLL 已进入 Experimental，场景生命周期隔离已完成；下一阶段按清单实机验收普通/困难各 10 轮、胜负离场、PURITY 音频/材质与双方对象池。任何未知哈希仍拒绝套用该适配器。
 - `Any 3`、`Quasar`：已接入但仍需重点验收胜利、死亡、暂停菜单、Soul Orb/HUD 与连续切换。通过后再提升稳定等级。
 - `Omega`、`Aura`、`Uradiance`：已接入；分别继续验证 Finder 重装、材质/对象池、独享 preload 与 DDOL `slash_go`。
 
