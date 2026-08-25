@@ -18,7 +18,8 @@
   "requiresMods": ["ModCommon"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true },
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "supportsBossSequence": true },
   "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": ["AbsFinder"], "restoreFsmSnapshots": [], "resetStaticFields": [] },
-  "authors": []
+  "sourceUrl": "https://github.com/EarlyHemisphere/Any-Radiance-Prime",
+  "authors": ["EarlyHemisphere"]
 }

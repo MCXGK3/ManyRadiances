@@ -18,7 +18,7 @@
   "requiresMods": ["ModCommon"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": false },
+  "capabilities": { "nativeUnload": true, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": false, "supportsBossSequence": true },
   "cleanup": {
     "destroyDdolSelectors": ["AuraSceneController"],
     "removeComponentTypes": ["AuraSceneController", "AbsFinder", "AuraInfiniteDash"],

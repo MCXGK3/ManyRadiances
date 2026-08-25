@@ -59,12 +59,154 @@ namespace ManyRadiances.Tests
                 Path.Combine(root, "nightclub-radiance", "module.json")));
 
             Assert.That(sin.Sha256, Is.EqualTo(
-                "5bf1831f758cc6ed78d669435a963af745496a3d0db98401ba30df5f67a47623"));
+                "2d6ada0b177a49673fbba3df29ced6293e13ffae76653bc531023631c6c763ba"));
+            Assert.That(sin.Version, Is.EqualTo("m.x.1.1"));
+            Assert.That(sin.AssemblyFile, Is.EqualTo("laser.hudiance.dll"));
             Assert.That(sin.EntryType, Is.EqualTo("ElderFu.ElderFu"));
             Assert.That(sin.RequiresMods, Does.Contain("Satchel"));
             Assert.That(sin.Cleanup.RemoveComponentTypes, Does.Contain("ElderFu.Radiance"));
             Assert.That(sin.ConflictsWith, Does.Contain(nightclub.Id));
             Assert.That(nightclub.ConflictsWith, Does.Contain(sin.Id));
+        }
+
+        [Test]
+        public void Rng_radiance_manifest_uses_the_host_managed_exact_adapter()
+        {
+            string path = Path.Combine(RepositoryRoot(), "Examples", "LegacyLocal",
+                "rng-radiance", "module.json");
+            ModuleManifest manifest = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(path));
+
+            Assert.That(manifest.Sha256, Is.EqualTo(RngRadianceAdapter.ExactSha256));
+            Assert.That(manifest.EntryType, Is.EqualTo("RNGRadiance.RNGRadiance"));
+            Assert.That(manifest.Adapter, Is.EqualTo("rngRadiance"));
+            Assert.That(manifest.Role, Is.EqualTo(ModuleRole.LegacyMutator));
+            Assert.That(manifest.RequiresMods, Does.Contain("Satchel"));
+            Assert.That(manifest.Preloads, Is.Empty,
+                "The exact binary declares but never consumes its Absolute Radiance preload");
+            Assert.That(manifest.Cleanup.RemoveComponentTypes,
+                Is.EquivalentTo(new[] { "any1", "Any1.BeamSweeperClone" }));
+            Assert.That(manifest.Capabilities.SupportsBossSequence, Is.True);
+            Assert.That(AdapterRegistry.IsKnownId(manifest.Adapter), Is.True);
+        }
+
+        [Test]
+        public void Rng_radiance_adapter_explicitly_removes_every_known_global_hook()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(RngRadianceAdapter).Assembly.Location))
+            {
+                TypeDefinition adapter = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == "ManyRadiances.Runtime.RngRadianceAdapter");
+                MethodDefinition detach = adapter.Methods.Single(method => method.Name == "DetachKnownHooks");
+                string[] removals = detach.Body.Instructions.Select(instruction => instruction.Operand)
+                    .OfType<MethodReference>().Select(method => method.Name).ToArray();
+
+                Assert.That(removals, Does.Contain("remove_OnEnable"));
+                Assert.That(removals, Does.Contain("remove_HeroUpdateHook"));
+                Assert.That(removals, Does.Contain("remove_LanguageGetHook"));
+                Assert.That(Flatten(adapter).SelectMany(type => type.Methods)
+                    .Where(method => method.HasBody)
+                    .SelectMany(method => method.Body.Instructions)
+                    .Select(instruction => instruction.Operand)
+                    .OfType<MethodReference>().Any(method => method.Name == "remove_HeroUpdateHook"), Is.True,
+                    "The upstream F9 shortcut must be detached during the same activation step");
+            }
+        }
+
+        [Test]
+        public void Rng_orb_formula_is_strictly_slower_for_larger_orbs_and_keeps_damage_bands()
+        {
+            Type controller = typeof(RngRadianceAdapter).Assembly.GetType(
+                "ManyRadiances.Runtime.RngOrbController", true);
+            MethodInfo speed = controller.GetMethod("CalculateSpeed",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo damage = controller.GetMethod("CalculateDamage",
+                BindingFlags.Static | BindingFlags.NonPublic);
+
+            float small = (float)speed.Invoke(null, new object[] { 0.3f, false });
+            float medium = (float)speed.Invoke(null, new object[] { 1.4f, false });
+            float large = (float)speed.Invoke(null, new object[] { 3.0f, false });
+            float final = (float)speed.Invoke(null, new object[] { 1.4f, true });
+
+            Assert.That(small, Is.GreaterThan(medium));
+            Assert.That(medium, Is.GreaterThan(large));
+            Assert.That(final, Is.EqualTo(medium * 0.5f).Within(0.0001f));
+            Assert.That(damage.Invoke(null, new object[] { 0.9f }), Is.EqualTo(1));
+            Assert.That(damage.Invoke(null, new object[] { 1.5f }), Is.EqualTo(2));
+            Assert.That(damage.Invoke(null, new object[] { 2.5f }), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Rng_exact_rewrite_replaces_late_pooled_orb_mutation_with_host_proxy()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.CreateAssembly(
+                       new AssemblyNameDefinition("RNGRadiance Rewrite Fixture", new Version(1, 0, 1, 4)),
+                       "RNGRadiance Rewrite Fixture.dll", ModuleKind.Dll))
+            {
+                TypeDefinition type = new TypeDefinition(string.Empty, "any1",
+                    Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class,
+                    assembly.MainModule.TypeSystem.Object);
+                assembly.MainModule.Types.Add(type);
+                MethodDefinition method = new MethodDefinition("ModifyOrb",
+                    Mono.Cecil.MethodAttributes.Private, assembly.MainModule.TypeSystem.Void);
+                type.Methods.Add(method);
+                method.Body.GetILProcessor().Append(
+                    method.Body.GetILProcessor().Create(Mono.Cecil.Cil.OpCodes.Ret));
+
+                ModuleDescriptor descriptor = new ModuleDescriptor
+                {
+                    Manifest = new ModuleManifest { Id = "rng-radiance" },
+                    SourceSha256 = RngRadianceAdapter.ExactSha256
+                };
+                MethodInfo rewrite = typeof(AssemblyNormalizer).GetMethod(
+                    "RewriteKnownCompatibility", BindingFlags.Static | BindingFlags.NonPublic);
+                int count = (int)rewrite.Invoke(null, new object[] { assembly, descriptor });
+
+                MethodReference[] calls = method.Body.Instructions.Select(value => value.Operand)
+                    .OfType<MethodReference>().ToArray();
+                Assert.That(count, Is.EqualTo(1));
+                Assert.That(calls, Has.Length.EqualTo(1));
+                Assert.That(calls[0].DeclaringType.FullName,
+                    Is.EqualTo("ManyRadiances.Runtime.RngOrbCompatibilityProxy"));
+                Assert.That(calls[0].Name, Is.EqualTo("Install"));
+            }
+        }
+
+        [Test]
+        public void Ultimatum_manifest_targets_the_HK15_release_without_ModCommon_as_a_player_dependency()
+        {
+            string path = Path.Combine(RepositoryRoot(), "Examples", "LegacyLocal",
+                "ultimatum-radiance", "module.json");
+            ModuleManifest manifest = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(path));
+
+            Assert.That(manifest.Sha256, Is.EqualTo(AssemblyNormalizer.Ultimatum15Sha256));
+            Assert.That(manifest.Version, Is.EqualTo("1.0.0.0"));
+            Assert.That(manifest.AssemblyFile, Is.EqualTo("Ultimatum.Radiance.dll"));
+            Assert.That(manifest.RequiresMods, Is.EquivalentTo(new[] { "SFCore" }));
+            Assert.That(manifest.Cleanup.RemoveComponentTypes, Does.Contain("UltimatumRadiance.Abs"));
+            Assert.That(manifest.Cleanup.ResetStaticFields,
+                Does.Contain("UltimatumRadiance.UltimatumRadiance::Instance"));
+        }
+
+        [Test]
+        public void Release_manifest_set_is_complete_unique_and_uses_module_id_directories()
+        {
+            string examples = Path.Combine(RepositoryRoot(), "Examples");
+            string[] files = Directory.GetFiles(examples, "module.json", SearchOption.AllDirectories);
+            ModuleManifest[] manifests = files.Select(path =>
+                JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(path))).ToArray();
+
+            Assert.That(manifests, Has.Length.EqualTo(24));
+            Assert.That(manifests.Select(manifest => manifest.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                Is.EqualTo(manifests.Length));
+            foreach (string path in files)
+            {
+                ModuleManifest manifest = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(path));
+                Assert.That(new DirectoryInfo(Path.GetDirectoryName(path)).Name,
+                    Is.EqualTo(manifest.Id), path);
+            }
+            Assert.That(manifests.Single(manifest => manifest.Id == "any-radiance-3").DisplayName,
+                Is.EqualTo("Any Radiance 3"));
         }
 
         [Test]
@@ -282,6 +424,34 @@ namespace ManyRadiances.Tests
         }
 
         [Test]
+        public void Ultimatum_HK15_declares_SFCore_while_normalization_removes_legacy_ModCommon()
+        {
+            ModuleDescriptor descriptor = new ModuleDescriptor
+            {
+                Manifest = new ModuleManifest
+                {
+                    Id = "ultimatum-radiance",
+                    RequiresMods = new List<string> { "SFCore" }
+                },
+                ModuleDirectory = _root,
+                SourceSha256 = AssemblyNormalizer.Ultimatum15Sha256,
+                Metadata = new ModuleAssemblyMetadata
+                {
+                    References = { "ModCommon", "SFCore" }
+                }
+            };
+
+            using (DependencyResolver resolver = new DependencyResolver(_log,
+                       requirement => requirement == "SFCore"))
+            {
+                ModuleValidationResult validation = resolver.Validate(descriptor);
+                Assert.That(validation.IsValid, Is.True,
+                    string.Join("; ", validation.Issues.Select(issue => issue.ToString())));
+                Assert.That(validation.Issues.Any(issue => issue.Code == "dependency.undeclared"), Is.False);
+            }
+        }
+
+        [Test]
         public void Independent_session_log_uses_daily_directory_and_utf8()
         {
             string diagnosticRoot = Path.Combine(_root, "DiagnosticRoot");
@@ -406,6 +576,7 @@ namespace ManyRadiances.Tests
             RewriteManifest(manifest.Id, manifest);
 
             ModuleDescriptor descriptor = Scan().Find(manifest.Id);
+            Assert.That(descriptor.Manifest.DisplayName, Is.EqualTo("Any Radiance 3"));
             Assert.That(descriptor.Manifest.Adapter, Is.EqualTo("any3Restricted"));
             Assert.That(descriptor.Manifest.SupportLevel, Is.EqualTo(ModuleSupportLevel.Experimental));
             Assert.That(descriptor.Manifest.Capabilities.MutatesHeroFsm, Is.True);
@@ -466,6 +637,63 @@ namespace ManyRadiances.Tests
         }
 
         [Test]
+        public void Ultimatum_exact_rewrite_retargets_all_legacy_ModCommon_calls_to_SFCore()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.CreateAssembly(
+                       new AssemblyNameDefinition("Ultimatum Rewrite Fixture", new Version(1, 0, 0, 0)),
+                       "Ultimatum Rewrite Fixture.dll", ModuleKind.Dll))
+            {
+                ModuleDefinition module = assembly.MainModule;
+                AssemblyNameReference modCommon = new AssemblyNameReference("ModCommon", new Version(1, 0, 0, 0));
+                AssemblyNameReference sfCore = new AssemblyNameReference("SFCore", new Version(1, 5, 0, 0));
+                module.AssemblyReferences.Add(modCommon);
+                module.AssemblyReferences.Add(sfCore);
+                TypeDefinition type = new TypeDefinition("UltimatumRadiance", "BeamSweeperClone",
+                    Mono.Cecil.TypeAttributes.Public | Mono.Cecil.TypeAttributes.Class,
+                    module.TypeSystem.Object);
+                module.Types.Add(type);
+                MethodDefinition method = new MethodDefinition("Start",
+                    Mono.Cecil.MethodAttributes.Public, module.TypeSystem.Void);
+                type.Methods.Add(method);
+                Mono.Cecil.Cil.ILProcessor processor = method.Body.GetILProcessor();
+                TypeReference owner = new TypeReference(
+                    "ModCommon.Util", "FsmutilExt", module, modCommon, false);
+                var legacyCalls = new[]
+                {
+                    new { Name = "GetAction", Count = 1 },
+                    new { Name = "ChangeTransition", Count = 4 },
+                    new { Name = "RemoveAction", Count = 4 }
+                };
+                foreach (var legacyCall in legacyCalls)
+                {
+                    MethodReference call = new MethodReference(
+                        legacyCall.Name, module.TypeSystem.Void, owner)
+                    {
+                        HasThis = false
+                    };
+                    for (int index = 0; index < legacyCall.Count; index++)
+                        processor.Append(processor.Create(Mono.Cecil.Cil.OpCodes.Call, call));
+                }
+                processor.Append(processor.Create(Mono.Cecil.Cil.OpCodes.Ret));
+
+                ModuleDescriptor descriptor = new ModuleDescriptor
+                {
+                    Manifest = new ModuleManifest { Id = "ultimatum-radiance" },
+                    SourceSha256 = AssemblyNormalizer.Ultimatum15Sha256
+                };
+                MethodInfo rewrite = typeof(AssemblyNormalizer).GetMethod(
+                    "RewriteKnownCompatibility", BindingFlags.Static | BindingFlags.NonPublic);
+                int count = (int)rewrite.Invoke(null, new object[] { assembly, descriptor });
+
+                Assert.That(count, Is.EqualTo(9));
+                Assert.That(module.AssemblyReferences.Any(reference => reference.Name == "ModCommon"), Is.False);
+                Assert.That(method.Body.Instructions.Select(instruction => instruction.Operand)
+                    .OfType<MethodReference>().All(reference =>
+                        reference.GetElementMethod().DeclaringType.FullName == "SFCore.Utils.FsmUtil"), Is.True);
+            }
+        }
+
+        [Test]
         public void Normalizer_renames_identity_instruments_owned_resources_and_hits_cache()
         {
             CreateModule("normalize-me", "legacyMutator");
@@ -483,14 +711,14 @@ namespace ManyRadiances.Tests
             string markerPath = Path.Combine(Path.GetDirectoryName(normalized), "cache.json");
             Dictionary<string, object> marker = JsonConvert.DeserializeObject<Dictionary<string, object>>(
                 File.ReadAllText(markerPath));
-            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(9));
+            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(12));
 
             marker["NormalizerVersion"] = 8;
             File.WriteAllText(markerPath, JsonConvert.SerializeObject(marker, Formatting.Indented));
             File.WriteAllText(normalized, "stale-v8-cache");
             normalized = normalizer.Normalize(descriptor);
             marker = JsonConvert.DeserializeObject<Dictionary<string, object>>(File.ReadAllText(markerPath));
-            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(9));
+            Assert.That(Convert.ToInt32(marker["NormalizerVersion"]), Is.EqualTo(12));
             using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(normalized))
             {
                 Assert.That(assembly.Name.Name, Does.StartWith("ManyRadiances.Module.normalize_me."));
@@ -748,7 +976,21 @@ namespace ManyRadiances.Tests
                 string normalized = normalizer.Normalize(module);
                 Assert.That(File.Exists(normalized), Is.True, module.Id);
                 using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(normalized))
+                {
                     normalizedNames[module.Id] = assembly.Name.Name;
+                    if (module.Id == "rng-radiance")
+                    {
+                        MethodDefinition modifyOrb = assembly.MainModule.Types.SelectMany(Flatten)
+                            .Single(type => type.FullName == "any1").Methods
+                            .Single(method => method.Name == "ModifyOrb");
+                        MethodReference[] calls = modifyOrb.Body.Instructions
+                            .Select(instruction => instruction.Operand).OfType<MethodReference>().ToArray();
+                        Assert.That(calls, Has.Length.EqualTo(1));
+                        Assert.That(calls[0].DeclaringType.FullName,
+                            Is.EqualTo("ManyRadiances.Runtime.RngOrbCompatibilityProxy"));
+                        Assert.That(calls[0].Name, Is.EqualTo("Install"));
+                    }
+                }
             }
             ModuleDescriptor sin = catalog.Find("laser-hudiance-sin");
             ModuleDescriptor nightclub = catalog.Find("nightclub-radiance");
@@ -870,6 +1112,388 @@ namespace ManyRadiances.Tests
         }
 
         [Test]
+        public void Remaining_addon_manifests_bind_exact_binaries_preloads_and_pantheon_capability()
+        {
+            string root = Path.Combine(RepositoryRoot(), "Examples", "Modern");
+            var expected = new[]
+            {
+                new { Id = "abskoth", Hash = "aaa9fa5a573ff3fcdd7cadabb34cf47f152bbbd5399f0ebfca2c151f040be59a",
+                    Entry = "Abskoth.Abskoth", Version = "1.0.0.0", Adapter = "abskoth", Preloads = 1,
+                    After = (string)null },
+                new { Id = "marmalade", Hash = "ae10f2d2b73083b333e038f837a30860b7137dd35f33ec31aa16e644991acae9",
+                    Entry = "Marmalade.Marmalade", Version = "1.0.0.0", Adapter = "marmalade", Preloads = 1,
+                    After = "abskoth" },
+                new { Id = "radiance-extras", Hash = "bc4fafb1af8f932c553cf5b76ffd9afdf4926ab4327f32f172abdbfae54c167f",
+                    Entry = "Mod1.RadianceExtras", Version = "1.0.0.0", Adapter = "radianceExtras", Preloads = 7,
+                    After = "marmalade" },
+                new { Id = "biblically-accurate-lasers", Hash = "ddcc0262cd2a331ba9df6bebbad3f6f200301209130ef6993f3eef8d797e7ef1",
+                    Entry = "BiblicallyAccurateLasers.BiblicallyAccurateLasers", Version = "1.1.0.0",
+                    Adapter = "biblicalLasers", Preloads = 1, After = "radiance-extras" }
+            };
+
+            foreach (var item in expected)
+            {
+                ModuleManifest manifest = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                    Path.Combine(root, item.Id, "module.json")));
+                Assert.That(manifest.Sha256, Is.EqualTo(item.Hash), item.Id);
+                Assert.That(manifest.EntryType, Is.EqualTo(item.Entry), item.Id);
+                Assert.That(manifest.Version, Is.EqualTo(item.Version), item.Id);
+                Assert.That(manifest.Adapter, Is.EqualTo(item.Adapter), item.Id);
+                Assert.That(manifest.SupportLevel, Is.EqualTo(ModuleSupportLevel.Experimental), item.Id);
+                Assert.That(manifest.Preloads, Has.Count.EqualTo(item.Preloads), item.Id);
+                Assert.That(manifest.Capabilities.SupportsBossSequence, Is.True, item.Id);
+                Assert.That(manifest.Capabilities.NeedsCachedPreloadsOnReactivate, Is.True, item.Id);
+                if (item.After != null) Assert.That(manifest.LoadAfter, Does.Contain(item.After), item.Id);
+            }
+
+            ModuleManifest marmalade = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "marmalade", "module.json")));
+            Assert.That(marmalade.Warning, Does.Contain("Crash risk"));
+            Assert.That(marmalade.WarningZh, Does.Contain("崩溃风险"));
+
+            ModuleManifest extras = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "radiance-extras", "module.json")));
+            Assert.That(extras.Preloads.Any(value => value.Scene == "Deepnest_East_16" &&
+                                                     value.ObjectName == "Warrior/Ghost Warrior Markoth"), Is.True);
+            Assert.That(extras.Preloads.Any(value => value.Scene == "sharedassets314" ||
+                                                     value.ObjectName == "Markoth Shield"), Is.False);
+        }
+
+        [Test]
+        public void Pantheon_gate_has_disabled_safe_and_all_or_nothing_blocked_paths()
+        {
+            ModuleManifest safeManifest = CreateModule("safe-addon", "addon", "AttackAddon");
+            safeManifest.Capabilities.SupportsBossSequence = true;
+            RewriteManifest(safeManifest.Id, safeManifest);
+            ModuleManifest unsafeManifest = CreateModule("unsafe-addon", "addon", "AttackAddon");
+            unsafeManifest.Capabilities.SupportsBossSequence = false;
+            RewriteManifest(unsafeManifest.Id, unsafeManifest);
+            ModuleCatalog catalog = Scan();
+
+            PantheonGateResult disabled = PantheonSafetyGate.Evaluate(false,
+                new[] { catalog.Find("safe-addon") });
+            PantheonGateResult safe = PantheonSafetyGate.Evaluate(true,
+                new[] { catalog.Find("safe-addon") });
+            PantheonGateResult blocked = PantheonSafetyGate.Evaluate(true,
+                new[] { catalog.Find("safe-addon"), catalog.Find("unsafe-addon") });
+
+            Assert.That(disabled.CanActivate, Is.False);
+            Assert.That(disabled.Blockers, Is.Empty);
+            Assert.That(safe.CanActivate, Is.True);
+            Assert.That(safe.Blockers, Is.Empty);
+            Assert.That(blocked.CanActivate, Is.False);
+            Assert.That(blocked.Blockers, Is.EqualTo(new[] { "unsafe-addon" }));
+        }
+
+        [Test]
+        public void All_checked_in_Radiance_manifests_are_enabled_for_guarded_Pantheon_use()
+        {
+            string root = Path.Combine(RepositoryRoot(), "Examples");
+            ModuleManifest[] manifests = Directory.GetFiles(root, "module.json", SearchOption.AllDirectories)
+                .Select(path => JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(path)))
+                .ToArray();
+            string[] unsupported = manifests
+                .Where(manifest => manifest?.Capabilities?.SupportsBossSequence != true)
+                .Select(manifest => manifest?.Id ?? "invalid")
+                .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            Assert.That(unsupported, Is.Empty,
+                "Every exact checked-in module should enter P5 behind the host completion guard");
+            Assert.That(manifests.Single(value => value.Id == "immortal-light").Adapter,
+                Is.EqualTo("immortalLight"),
+                "ImmortalLight needs its own temporary upstream Pantheon-setting override");
+            Assert.That(AdapterRegistry.IsKnownId("immortalLight"), Is.True);
+        }
+
+        [Test]
+        public void Pantheon_completion_guard_protects_only_vanilla_ending_states()
+        {
+            Assert.That(PantheonCompletionGuard.ProtectedControlStates, Is.EquivalentTo(new[]
+            {
+                "Final Impact", "Kill Hit", "Final Stream", "Final Explode",
+                "Ending Scene", "Godseeker Dialogue", "Return to workshop"
+            }));
+            Assert.That(PantheonCompletionGuard.ProtectedControlStates,
+                Does.Not.Contain("Attack Idle").And.Not.Contain("Final Idle"));
+            Assert.That(PantheonCompletionGuard.ProtectedDreamReturnStates,
+                Does.Contain("Change Scene").And.Contain("Cinematic?"));
+        }
+
+        [Test]
+        public void Host_switch_defaults_on_and_round_trips_through_loadout_manager()
+        {
+            Settings settings = new Settings();
+            LoadoutManager manager = new LoadoutManager(settings, _log);
+            Assert.That(manager.HostEnabled, Is.True);
+
+            manager.HostEnabled = false;
+            Assert.That(settings.hostEnabled, Is.False);
+            Assert.That(manager.HostEnabled, Is.False);
+            Assert.That(settings.schemaVersion, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void Appearance_mode_only_accepts_supported_RadianceSkin_for_skin_priority()
+        {
+            Assert.That(RadianceAppearanceArbiter.ResolveEffectiveMode(
+                RadianceAppearanceMode.RadianceSkin, RadianceSkinIntegrationState.Missing),
+                Is.EqualTo(RadianceAppearanceMode.Module));
+            Assert.That(RadianceAppearanceArbiter.ResolveEffectiveMode(
+                RadianceAppearanceMode.RadianceSkin, RadianceSkinIntegrationState.Unsupported),
+                Is.EqualTo(RadianceAppearanceMode.Module));
+            Assert.That(RadianceAppearanceArbiter.ResolveEffectiveMode(
+                RadianceAppearanceMode.RadianceSkin, RadianceSkinIntegrationState.Supported),
+                Is.EqualTo(RadianceAppearanceMode.RadianceSkin));
+            Assert.That(RadianceAppearanceArbiter.ResolveEffectiveMode(
+                RadianceAppearanceMode.RadianceSkin, RadianceSkinIntegrationState.Compatible),
+                Is.EqualTo(RadianceAppearanceMode.RadianceSkin));
+            Assert.That(RadianceAppearanceArbiter.ResolveEffectiveMode(
+                RadianceAppearanceMode.Vanilla, RadianceSkinIntegrationState.Missing),
+                Is.EqualTo(RadianceAppearanceMode.Vanilla));
+            Assert.That(RadianceAppearanceArbiter.IsTestedHash(
+                RadianceAppearanceArbiter.SupportedHash), Is.True);
+            Assert.That(RadianceAppearanceArbiter.IsTestedHash(
+                new string('0', 64)), Is.False);
+        }
+
+        [Test]
+        public void RadianceSkin_capability_probe_rejects_a_structurally_unrelated_type()
+        {
+            Type probe = typeof(RadianceAppearanceArbiter).Assembly.GetType(
+                "ManyRadiances.Runtime.RadianceSkinCompatibilityProbe", true);
+            object report = probe.GetMethod("InspectType",
+                    BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { typeof(string) });
+            PropertyInfo compatible = report.GetType().GetProperty("IsCompatible",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            PropertyInfo summary = report.GetType().GetProperty("Summary",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.That(compatible.GetValue(report), Is.False);
+            Assert.That(Convert.ToString(summary.GetValue(report)), Does.Contain("entry is not a Modding.Mod"));
+        }
+
+        [Test]
+        [Category("LocalRadianceSkin")]
+        public void RadianceSkin_capability_probe_accepts_the_local_tested_layout()
+        {
+            string path = Environment.GetEnvironmentVariable("MANYRADIANCES_RADIANCE_SKIN_DLL");
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                Assert.Ignore("Set MANYRADIANCES_RADIANCE_SKIN_DLL to run the RadianceSkin layout test");
+            Type entry = Assembly.LoadFrom(path).GetType("RadianceSkin.RadianceSkin", true, false);
+            Type probe = typeof(RadianceAppearanceArbiter).Assembly.GetType(
+                "ManyRadiances.Runtime.RadianceSkinCompatibilityProbe", true);
+            object report = probe.GetMethod("InspectType",
+                    BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { entry });
+            PropertyInfo compatible = report.GetType().GetProperty("IsCompatible",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            PropertyInfo summary = report.GetType().GetProperty("Summary",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.That(compatible.GetValue(report), Is.True, Convert.ToString(summary.GetValue(report)));
+        }
+
+        [Test]
+        public void Vanilla_appearance_always_requests_one_clean_Boss_Control_preload()
+        {
+            Type baseline = typeof(RadianceAppearanceArbiter).Assembly.GetType(
+                "ManyRadiances.Runtime.RadianceVanillaVisualBaseline", true);
+            MethodInfo ensure = baseline.GetMethod("EnsurePreloadRequest",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var requests = new List<(string, string)>
+            {
+                ("Fungus3_40_boss", "Warrior/Ghost Warrior Marmu")
+            };
+
+            ensure.Invoke(null, new object[] { requests });
+            ensure.Invoke(null, new object[] { requests });
+
+            Assert.That(requests.Count(item => item.Item1 == "GG_Radiance" &&
+                                               item.Item2 == "Boss Control"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Marmalade_adapter_owns_upstream_hook_and_fireball_action_restoration()
+        {
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            Type adapter = typeof(MarmaladeAdapter);
+            Assert.That(adapter.GetMethod("InstallManagedLifecycle", privateInstance), Is.Not.Null);
+            Assert.That(adapter.GetMethod("PatchFireball", privateInstance), Is.Not.Null);
+            Assert.That(adapter.GetMethod("RestorePatches", privateInstance), Is.Not.Null);
+            Assert.That(adapter.GetMethod("BeforeSceneLoad", privateInstance), Is.Not.Null);
+            Assert.That(adapter.GetNestedType("FireballPatch", BindingFlags.NonPublic), Is.Not.Null);
+        }
+
+        [Test]
+        public void Marmalade_action_constructor_uses_object_array_not_Unity_implicit_bool_overload()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(MarmaladeAdapter).Assembly.Location))
+            {
+                MethodDefinition patch = assembly.MainModule.GetType(
+                        "ManyRadiances.Runtime.MarmaladeAdapter")
+                    .Methods.Single(method => method.Name == "PatchFireball");
+                MethodReference create = patch.Body.Instructions
+                    .Select(instruction => instruction.Operand as MethodReference)
+                    .Single(method => method?.DeclaringType.FullName == "System.Activator" &&
+                                      method.Name == "CreateInstance");
+
+                Assert.That(create.Parameters, Has.Count.EqualTo(2));
+                Assert.That(create.Parameters[1].ParameterType.FullName, Is.EqualTo("System.Object[]"));
+            }
+        }
+
+        [Test]
+        public void RadianceSkin_statue_preview_has_a_source_without_a_selected_boss_module()
+        {
+            MethodInfo method = typeof(RadianceStatueController).GetMethod("PreviewSourceName",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method.Invoke(null, new object[] { RadianceAppearanceMode.RadianceSkin, null }),
+                Is.EqualTo("radiance-skin"));
+            Assert.That(method.Invoke(null, new object[] { RadianceAppearanceMode.Vanilla, null }),
+                Is.EqualTo("vanilla"));
+        }
+
+        [Test]
+        public void RadianceExtras_trusted_bridge_updates_real_count_fields()
+        {
+            RadianceExtrasFieldFixture fixture = new RadianceExtrasFieldFixture();
+            typeof(RadianceExtrasAdapter).GetMethod("NormalizeCounts",
+                BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, new object[] { fixture });
+            Assert.That(fixture.SwordIndex, Is.EqualTo(4));
+            Assert.That(fixture.WatcherIndex, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void Synchronous_rollback_has_module_owned_deferred_destruction_finalizer()
+        {
+            MethodInfo finalizer = typeof(ModuleLifetimeScope).GetMethod("FinalizeDeferredDestruction",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(finalizer, Is.Not.Null);
+            Assert.That(finalizer.ReturnType, Is.EqualTo(typeof(int)));
+        }
+
+        [Test]
+        public void V4_named_loadouts_migrate_to_v6_single_configuration_and_enabled_host()
+        {
+            Settings settings = new Settings
+            {
+                schemaVersion = 4,
+                inPat = true,
+                appearanceMode = "invalid",
+                loadouts = new List<LoadoutProfile>
+                {
+                    new LoadoutProfile { Id = "current", Name = "Current", MutatorIds = new List<string> { "a" } },
+                    new LoadoutProfile { Id = "pending", Name = "Pending", AddonIds = new List<string> { "b" } }
+                },
+                currentLoadoutId = "current",
+                pendingLoadoutId = "pending"
+            };
+
+            LoadoutManager manager = new LoadoutManager(settings, _log);
+
+            Assert.That(settings.schemaVersion, Is.EqualTo(6));
+            Assert.That(manager.Current.MutatorIds, Does.Contain("a"));
+            Assert.That(manager.Pending.AddonIds, Does.Contain("b"));
+            Assert.That(settings.legacyLoadoutsBackup, Has.Count.EqualTo(2));
+            Assert.That(manager.EnableInPantheons, Is.True);
+            Assert.That(manager.HostEnabled, Is.True);
+            Assert.That(manager.AppearanceMode, Is.EqualTo(RadianceAppearanceMode.Module));
+            Assert.That(manager.Current.Id, Is.EqualTo(manager.Pending.Id));
+        }
+
+        [Test]
+        public void Runtime_version_and_normalizer_are_numeric_0_5_2_1_and_v12()
+        {
+            Assert.That(typeof(global::ManyRadiances.ManyRadiances).Assembly.GetName().Version,
+                Is.EqualTo(new Version(0, 5, 2, 1)));
+            Assert.That(AssemblyNormalizer.NormalizerVersion, Is.EqualTo(12));
+        }
+
+        [Test]
+        public void Menu_marquee_restores_its_ellipsis_value_after_native_menu_enable()
+        {
+            using (AssemblyDefinition assembly = AssemblyDefinition.ReadAssembly(
+                       typeof(global::ManyRadiances.ManyRadiances).Assembly.Location))
+            {
+                TypeDefinition marquee = assembly.MainModule.Types.SelectMany(Flatten)
+                    .Single(type => type.FullName == "ManyRadiances.Runtime.MenuValueMarquee");
+                foreach (string methodName in new[] { "RefreshValue", "LateUpdate" })
+                {
+                    MethodDefinition method = marquee.Methods.Single(item => item.Name == methodName);
+                    Assert.That(method.Body.Instructions.Select(item => item.Operand).OfType<MethodReference>()
+                        .Any(reference => reference.Name == "RestingText"), Is.True, methodName);
+                }
+            }
+        }
+
+        [Test]
+        public void Pending_change_text_names_every_enabled_and_disabled_module()
+        {
+            LoadoutProfile applied = new LoadoutProfile
+            {
+                MutatorIds = new List<string> { "any-radiance-1" }
+            };
+            LoadoutProfile pending = new LoadoutProfile
+            {
+                BaseModuleId = "any-radiance-3"
+            };
+            Dictionary<string, string> names = new Dictionary<string, string>
+            {
+                ["any-radiance-1"] = "Any Radiance 1",
+                ["any-radiance-3"] = "Any Radiance 3"
+            };
+
+            string text = PendingChangeFormatter.Format(
+                applied, pending, true, true, false, false, false,
+                RadianceAppearanceMode.Module, id => names[id], (_, mode) => mode, true);
+
+            Assert.That(text, Is.EqualTo(
+                "开启 Any Radiance 3，关闭 Any Radiance 1（待生效）"));
+        }
+
+        [Test]
+        public void Pending_change_text_includes_switch_pantheon_mode_and_appearance()
+        {
+            LoadoutProfile applied = new LoadoutProfile
+            {
+                BaseModuleId = "purity",
+                ModuleModes = new Dictionary<string, string> { ["purity"] = "normal" }
+            };
+            LoadoutProfile pending = applied.Clone();
+            pending.ModuleModes["purity"] = "hard";
+
+            string text = PendingChangeFormatter.Format(
+                applied, pending,
+                appliedHostEnabled: true, requestedHostEnabled: false,
+                appliedPantheonEnabled: false, requestedPantheonEnabled: true,
+                appearancePending: true, requestedAppearance: RadianceAppearanceMode.Vanilla,
+                _ => "PURITY", (_, mode) => mode == "normal" ? "普通" : "困难", chinese: true);
+
+            Assert.That(text, Does.Contain("关闭 ManyRadiance"));
+            Assert.That(text, Does.Contain("在五门启用"));
+            Assert.That(text, Does.Contain("PURITY：普通 → 困难"));
+            Assert.That(text, Does.Contain("外观改为 原版外观"));
+            Assert.That(text, Does.EndWith("（待生效）"));
+        }
+
+        [Test]
+        public void Omega_and_Uradiance_remain_major_replacements()
+        {
+            string root = Path.Combine(RepositoryRoot(), "Examples");
+            ModuleManifest omega = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "Modern", "omega-radiance", "module.json")));
+            ModuleManifest uradiance = JsonConvert.DeserializeObject<ModuleManifest>(File.ReadAllText(
+                Path.Combine(root, "LegacyLocal", "uradiance", "module.json")));
+
+            Assert.That(omega.Role, Is.EqualTo(ModuleRole.FullReplacement));
+            Assert.That(uradiance.Role, Is.EqualTo(ModuleRole.FullReplacement));
+        }
+
+        [Test]
         public void ConflictResolver_enforces_replacement_limit_and_default_incompatibility()
         {
             CreateModule("replacement-a", "fullReplacement");
@@ -969,7 +1593,7 @@ namespace ManyRadiances.Tests
             Assert.That(manager.Pending.Contains("restart-only"), Is.False);
             Assert.That(manager.Pending.AddonIds, Does.Contain("misfiled-addon"));
             Assert.That(manager.Pending.MutatorIds, Does.Not.Contain("misfiled-addon"));
-            Assert.That(settings.schemaVersion, Is.EqualTo(4));
+            Assert.That(settings.schemaVersion, Is.EqualTo(6));
         }
 
         [Test]
@@ -1235,6 +1859,32 @@ namespace ManyRadiances.Tests
             foreach (TypeDefinition nested in type.NestedTypes)
             foreach (TypeDefinition descendant in Flatten(nested))
                 yield return descendant;
+        }
+
+        private sealed class RadianceExtrasFieldFixture
+        {
+#pragma warning disable CS0414, CS0649
+            private SwordAmount swordamount = SwordAmount.Hard;
+            private WatcherAmount miniamount = WatcherAmount.Supreme;
+            private int Swordindex;
+            private int Watcherindex;
+#pragma warning restore CS0414, CS0649
+
+            internal int SwordIndex => Swordindex;
+            internal int WatcherIndex => Watcherindex;
+
+            private enum SwordAmount
+            {
+                Easy,
+                Hard
+            }
+
+            private enum WatcherAmount
+            {
+                Easy,
+                Hard,
+                Supreme
+            }
         }
     }
 }

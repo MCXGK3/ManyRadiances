@@ -39,12 +39,17 @@ namespace ManyRadiances.Runtime
         public ModuleContext GetContext(string id) =>
             _hosted.TryGetValue(id, out HostedModule hosted) ? hosted.Context : null;
 
-        public void PrepareSynchronously(ModuleDescriptor descriptor, LoadoutProfile loadout, bool startupActivation)
+        public void PrepareSynchronously(
+            ModuleDescriptor descriptor,
+            LoadoutProfile loadout,
+            bool startupActivation,
+            bool bossSequenceActivation = false)
         {
             HostedModule hosted = GetOrCreate(descriptor);
             ModuleContext context = hosted.Context;
             context.CurrentLoadout = loadout;
             context.IsStartupActivation = startupActivation;
+            context.IsBossSequenceActivation = bossSequenceActivation;
             if (descriptor.State == ModuleRuntimeState.Active) return;
             bool alreadyPrepared = descriptor.State == ModuleRuntimeState.Prepared ||
                                    descriptor.State == ModuleRuntimeState.LoadedInactive;
@@ -96,9 +101,13 @@ namespace ManyRadiances.Runtime
             }
         }
 
-        public ModuleContext ActivateSynchronously(ModuleDescriptor descriptor, LoadoutProfile loadout, bool startupActivation)
+        public ModuleContext ActivateSynchronously(
+            ModuleDescriptor descriptor,
+            LoadoutProfile loadout,
+            bool startupActivation,
+            bool bossSequenceActivation = false)
         {
-            PrepareSynchronously(descriptor, loadout, startupActivation);
+            PrepareSynchronously(descriptor, loadout, startupActivation, bossSequenceActivation);
             HostedModule hosted = _hosted[descriptor.Id];
             ModuleContext context = hosted.Context;
             if (descriptor.State == ModuleRuntimeState.Active) return context;
@@ -132,6 +141,7 @@ namespace ManyRadiances.Runtime
             IEnumerator routine = hosted.Adapter.Deactivate(context);
             while (routine.MoveNext()) yield return routine.Current;
 
+            context.Lifetime.FinalizeDeferredDestruction(context);
             ModuleAuditResult audit = hosted.Adapter.Audit(context);
             if (!audit.IsClean)
             {
@@ -152,6 +162,7 @@ namespace ManyRadiances.Runtime
                     if (!(hosted.Adapter is RestartRequiredAdapter))
                     {
                         CoroutineExecution.RunWithoutWaiting(hosted.Adapter.Deactivate(hosted.Context));
+                        hosted.Context.Lifetime.FinalizeDeferredDestruction(hosted.Context);
                         hosted.Context.Descriptor.State = ModuleRuntimeState.LoadedInactive;
                     }
                     else
@@ -268,6 +279,7 @@ namespace ManyRadiances.Runtime
             try
             {
                 CoroutineExecution.RunWithoutWaiting(hosted.Adapter.Deactivate(hosted.Context));
+                hosted.Context.Lifetime.FinalizeDeferredDestruction(hosted.Context);
                 ModuleAuditResult audit = hosted.Adapter.Audit(hosted.Context);
                 if (!audit.IsClean)
                     throw new ModuleDirtyException(hosted.Context.Descriptor.Id,

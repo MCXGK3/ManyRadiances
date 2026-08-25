@@ -204,6 +204,11 @@ namespace ManyRadiances.Runtime
                 StringComparer.OrdinalIgnoreCase);
             foreach (string reference in descriptor.Metadata?.References ?? new List<string>())
             {
+                if (string.Equals(reference, "ModCommon", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(descriptor.Id, "ultimatum-radiance", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(descriptor.SourceSha256, AssemblyNormalizer.Ultimatum15Sha256,
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
                 if (PublicModAssemblies.Contains(reference) && !declared.Contains(reference))
                     result.AddError("dependency.undeclared",
                         $"Assembly references public mod '{reference}', but requiresMods does not declare it");

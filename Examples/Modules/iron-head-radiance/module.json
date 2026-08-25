@@ -22,7 +22,8 @@
     "nativeUnload": true,
     "usesDdol": false,
     "mutatesHeroFsm": false,
-    "supportsStacking": true
+    "supportsStacking": true,
+    "supportsBossSequence": true
   },
   "cleanup": {
     "destroyDdolSelectors": [],
@@ -30,6 +31,6 @@
     "restoreFsmSnapshots": [],
     "resetStaticFields": []
   },
-  "sourceUrl": "https://github.com/Clazex/HollowKnight.IronHeadRadiance",
-  "authors": ["Clazex"]
+  "sourceUrl": "https://discord.com/channels/1057517144474144888/1074058236979843114",
+  "authors": ["Lordette"]
 }

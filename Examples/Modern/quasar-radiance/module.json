@@ -18,7 +18,7 @@
   "requiresMods": ["Vasi"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false },
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false, "supportsBossSequence": true },
   "cleanup": {
     "destroyDdolSelectors": [],
     "removeComponentTypes": [
@@ -47,5 +47,5 @@
     ]
   },
   "sourceUrl": "https://github.com/Talezshadid/Shattered-Quasar-",
-  "authors": []
+  "authors": ["Talezshadid"]
 }

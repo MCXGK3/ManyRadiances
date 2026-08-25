@@ -56,6 +56,7 @@ JSON 的 `adapter` 只能使用宿主内置 ID，不能指定 DLL 中任意方�
 - `removeComponentTypes` 填停用后必须从场景对象移除的完整类型名。
 - 修改 Hero/共享 FSM 时列入 `restoreFsmSnapshots`；修改全局实例字段时只能列出确实可安全恢复的精确字段。
 - `resetStaticFields` 仅用于已审计的静态引用，不能把未知静态值一概清零。
+- 只有完整验证五门结算、绑定、无伤、HUD 和 DreamReturn 后，才可声明 `capabilities.supportsBossSequence=true`；缺省值必须保持 `false`。
 
 ## 4. 验证
 
@@ -73,7 +74,8 @@ JSON 的 `adapter` 只能使用宿主内置 ID，不能指定 DLL 中任意方�
 
 仓库的 `Examples/LegacyLocal/laser-hudiance-sin/module.json` 绑定：
 
-- SHA-256 `5BF1831F758CC6ED78D669435A963AF745496A3D0DB98401BA30DF5F67A47623`
+- SHA-256 `2D6ADA0B177A49673FBBA3DF29CED6293E13FFAE76653BC531023631C6C763BA`
+- 版本 `m.x.1.1`，文件名 `laser.hudiance.dll`
 - Entry `ElderFu.ElderFu`
 - 前置 `Satchel`
 - 停用补充清理 `ElderFu.Radiance`

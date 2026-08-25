@@ -22,7 +22,8 @@
     "nativeUnload": true,
     "usesDdol": false,
     "mutatesHeroFsm": false,
-    "supportsStacking": true
+    "supportsStacking": true,
+    "supportsBossSequence": true
   },
   "cleanup": {
     "destroyDdolSelectors": [],

@@ -127,7 +127,11 @@ namespace ManyRadiances.Runtime
                     SupportLevelName = "Experimental",
                     LoadPhaseName = "LegacyMutator",
                     ExclusiveGroups = new List<string> { "absrad.legacyMutator" },
-                    Capabilities = new ModuleCapabilities { SupportsStacking = true }
+                    Capabilities = new ModuleCapabilities
+                    {
+                        SupportsStacking = true,
+                        SupportsBossSequence = true
+                    }
                 }
             };
         }

@@ -6,7 +6,18 @@ namespace ManyRadiances
 {
     public sealed class Settings
     {
-        public int schemaVersion = 4;
+        public int schemaVersion = 6;
+
+        // Schema v6 owns one configuration, an applied/pending copy and the host switch. The
+        // schema-v4 fields below remain serialized for one compatibility release.
+        public LoadoutProfile appliedConfiguration;
+        public LoadoutProfile pendingConfiguration;
+        public List<LoadoutProfile> legacyLoadoutsBackup = new List<LoadoutProfile>();
+        public bool hostEnabled = true;
+        public bool enableInPantheons;
+        public string appearanceMode = RadianceAppearanceMode.Module.ToString();
+
+        // Schema v4 named loadouts, retained as a read-only migration source.
         public List<LoadoutProfile> loadouts = new List<LoadoutProfile>();
         public string currentLoadoutId;
         public string pendingLoadoutId;

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "laser-hudiance-sin",
   "displayName": "Laser Hudiance (Sin)",
-  "version": "m.x.0.1",
-  "assemblyFile": "laser hudiance(sin).dll",
+  "version": "m.x.1.1",
+  "assemblyFile": "laser.hudiance.dll",
   "entryType": "ElderFu.ElderFu",
-  "sha256": "5bf1831f758cc6ed78d669435a963af745496a3d0db98401ba30df5f67a47623",
+  "sha256": "2d6ada0b177a49673fbba3df29ced6293e13ffae76653bc531023631c6c763ba",
   "role": "legacyMutator",
   "adapter": "nativeToggle",
   "lifecycle": "sceneBoundary",
@@ -22,7 +22,8 @@
     "nativeUnload": true,
     "usesDdol": false,
     "mutatesHeroFsm": false,
-    "supportsStacking": true
+    "supportsStacking": true,
+    "supportsBossSequence": true
   },
   "cleanup": {
     "destroyDdolSelectors": [],
@@ -31,5 +32,6 @@
     "restoreInstanceFields": [],
     "resetStaticFields": []
   },
-  "authors": []
+  "sourceUrl": "https://github.com/MCXGK3/ElderFu",
+  "authors": ["MCXGK3"]
 }

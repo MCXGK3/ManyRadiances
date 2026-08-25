@@ -79,6 +79,12 @@ namespace ManyRadiances.Runtime
         [JsonProperty("authors")]
         public List<string> Authors { get; set; } = new List<string>();
 
+        [JsonProperty("warning")]
+        public string Warning { get; set; }
+
+        [JsonProperty("warningZh")]
+        public string WarningZh { get; set; }
+
         [JsonProperty("modes")]
         public List<ModuleMode> Modes { get; set; } = new List<ModuleMode>();
 
@@ -184,6 +190,9 @@ namespace ManyRadiances.Runtime
 
         [JsonProperty("hasPreloadSceneHooks")]
         public bool HasPreloadSceneHooks { get; set; }
+
+        [JsonProperty("supportsBossSequence")]
+        public bool SupportsBossSequence { get; set; }
     }
 
     [JsonObject(MemberSerialization.OptIn)]

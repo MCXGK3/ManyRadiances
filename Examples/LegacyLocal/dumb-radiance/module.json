@@ -3,7 +3,7 @@
   "id": "dumb-radiance",
   "displayName": "Dumb Radiance",
   "version": "(1.5)",
-  "assemblyFile": "DumbRAD愚妄辐光.dll",
+  "assemblyFile": "DumbRadiance.dll",
   "entryType": "UltimatumRadiance.UltimatumRadiance",
   "sha256": "bdfe230fd9ffcc1d9c33bc3e468551a1fb650d997e8e30d057bc77fa0e445dbc",
   "role": "legacyMutator",
@@ -18,7 +18,7 @@
   "requiresMods": [],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": true },
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": true, "supportsBossSequence": true },
   "cleanup": {
     "destroyDdolSelectors": [],
     "removeComponentTypes": [],
@@ -26,5 +26,6 @@
     "restoreInstanceFields": [],
     "resetStaticFields": []
   },
-  "authors": []
+  "sourceUrl": "https://space.bilibili.com/379726654",
+  "authors": ["哔哩哔哩 UID 379726654"]
 }

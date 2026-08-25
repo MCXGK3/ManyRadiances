@@ -353,9 +353,6 @@ namespace ManyRadiances.Runtime
                 }
                 metadata.References.AddRange(assembly.MainModule.AssemblyReferences.Select(reference => reference.Name));
                 descriptor.Metadata = metadata;
-                if (string.Equals(metadata.OriginalName, "RNGRadiance", StringComparison.OrdinalIgnoreCase) ||
-                    descriptor.Manifest.EntryType.StartsWith("RNGRadiance.", StringComparison.Ordinal))
-                    descriptor.Validation.AddError("scope.excluded", "RNGRadiance is explicitly outside schema v1 scope");
                 if (!metadata.HasEntryType)
                     descriptor.Validation.AddError("entryType.missing", $"Type '{descriptor.Manifest.EntryType}' was not found in assembly metadata");
                 else
@@ -403,6 +400,11 @@ namespace ManyRadiances.Runtime
             if (string.Equals(descriptor.Manifest.Adapter, "auraRadiance", StringComparison.OrdinalIgnoreCase) &&
                 !metadata.EntryInterfaces.Contains("Modding.ITogglableMod"))
                 descriptor.Validation.AddError("adapter.auraRadiance", "auraRadiance adapter requires ITogglableMod");
+            if (string.Equals(descriptor.Manifest.Adapter, "rngRadiance", StringComparison.OrdinalIgnoreCase) &&
+                (!metadata.HasUnloadMethod || !metadata.EntryMethods.Contains("SelfUpdate") ||
+                 !metadata.EntryMethods.Contains("RadFSM")))
+                descriptor.Validation.AddError("adapter.rngRadiance",
+                    "rngRadiance requires the audited Unload, SelfUpdate and RadFSM methods");
             if (string.Equals(descriptor.Manifest.Adapter, "any3Restricted", StringComparison.OrdinalIgnoreCase) &&
                 !metadata.HasUnloadMethod)
                 descriptor.Validation.AddError("adapter.any3Restricted", "any3Restricted requires the exact Entry Unload method");

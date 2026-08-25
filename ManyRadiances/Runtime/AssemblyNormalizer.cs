@@ -10,7 +10,9 @@ namespace ManyRadiances.Runtime
 {
     public sealed class AssemblyNormalizer
     {
-        public const int NormalizerVersion = 9;
+        public const int NormalizerVersion = 12;
+        public const string Ultimatum15Sha256 =
+            "8fff51640eae3e81239d8067c1728d4cc0db1136ce6fd02e981f16b3dbefa5f4";
         private readonly string _cacheRoot;
         private readonly RuntimeLog _log;
 
@@ -353,6 +355,22 @@ namespace ManyRadiances.Runtime
                     typeof(Any1CompatibilityProxy).GetMethod(
                         nameof(Any1CompatibilityProxy.StartBeamSweeperClone),
                         new[] { typeof(UnityEngine.MonoBehaviour) }));
+            if (string.Equals(descriptor.Id, "ultimatum-radiance", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(descriptor.SourceSha256, Ultimatum15Sha256, StringComparison.OrdinalIgnoreCase))
+                count += RewriteUltimatumModCommonCalls(assembly);
+            if (string.Equals(descriptor.Id, "rng-radiance", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(descriptor.SourceSha256, RngRadianceAdapter.ExactSha256,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                int rngOrbRewrite = RewriteInstanceMethod(assembly, "any1", "ModifyOrb",
+                    typeof(RngOrbCompatibilityProxy).GetMethod(
+                        nameof(RngOrbCompatibilityProxy.Install),
+                        new[] { typeof(UnityEngine.MonoBehaviour) }));
+                if (rngOrbRewrite != 1)
+                    throw new AssemblyNormalizationException(
+                        $"Expected one audited RNGRadiance any1.ModifyOrb method, found {rngOrbRewrite}");
+                count += rngOrbRewrite;
+            }
             string rotaelisType = null;
             string rotaelisAwayType = null;
             if (string.Equals(descriptor.Id, "sunset-radiance", StringComparison.OrdinalIgnoreCase) &&
@@ -383,6 +401,55 @@ namespace ManyRadiances.Runtime
                         new[] { typeof(UnityEngine.MonoBehaviour) }));
             }
             return count;
+        }
+
+        private static int RewriteUltimatumModCommonCalls(AssemblyDefinition assembly)
+        {
+            AssemblyNameReference sfCore = assembly.MainModule.AssemblyReferences.FirstOrDefault(reference =>
+                string.Equals(reference.Name, "SFCore", StringComparison.OrdinalIgnoreCase));
+            if (sfCore == null)
+                throw new AssemblyNormalizationException(
+                    "The audited Ultimatum 1.5 DLL no longer references SFCore");
+
+            TypeReference replacementType = new TypeReference(
+                "SFCore.Utils", "FsmUtil", assembly.MainModule, sfCore, false);
+            Instruction[] calls = assembly.MainModule.Types.SelectMany(FlattenTypes)
+                .SelectMany(type => type.Methods)
+                .Where(method => method.HasBody)
+                .SelectMany(method => method.Body.Instructions)
+                .Where(instruction =>
+                {
+                    if ((instruction.OpCode.Code != Code.Call && instruction.OpCode.Code != Code.Callvirt) ||
+                        !(instruction.Operand is MethodReference called)) return false;
+                    return string.Equals(called.GetElementMethod().DeclaringType.FullName,
+                        "ModCommon.Util.FsmutilExt", StringComparison.Ordinal);
+                }).ToArray();
+
+            if (calls.Length != 9)
+                throw new AssemblyNormalizationException(
+                    $"Expected 9 audited Ultimatum ModCommon calls, found {calls.Length}");
+            foreach (Instruction instruction in calls)
+            {
+                MethodReference called = (MethodReference)instruction.Operand;
+                called.GetElementMethod().DeclaringType = replacementType;
+                instruction.OpCode = OpCodes.Call;
+            }
+            bool remainingCall = assembly.MainModule.Types.SelectMany(FlattenTypes)
+                .SelectMany(type => type.Methods)
+                .Where(method => method.HasBody)
+                .SelectMany(method => method.Body.Instructions)
+                .Select(instruction => instruction.Operand as MethodReference)
+                .Where(reference => reference != null)
+                .Any(reference => string.Equals(reference.GetElementMethod().DeclaringType.Scope?.Name,
+                    "ModCommon", StringComparison.OrdinalIgnoreCase));
+            if (remainingCall)
+                throw new AssemblyNormalizationException(
+                    "Ultimatum still contains a callable ModCommon reference after compatibility rewriting");
+            foreach (AssemblyNameReference reference in assembly.MainModule.AssemblyReferences
+                         .Where(reference => string.Equals(reference.Name, "ModCommon",
+                             StringComparison.OrdinalIgnoreCase)).ToArray())
+                assembly.MainModule.AssemblyReferences.Remove(reference);
+            return calls.Length;
         }
 
         private static int RewriteInstanceMethod(

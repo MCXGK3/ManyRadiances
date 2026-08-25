@@ -10,7 +10,7 @@ namespace ManyRadiances.Runtime
     public sealed class AdapterRegistry
     {
         private static readonly HashSet<string> KnownIds = new HashSet<string>(
-            new[] { "nativeToggle", "reflectiveUnload", "sceneScoped", "legacyShim", "restartRequired", "builtInLegacy", "doubleRadiance", "deferredFinder", "omegaRadiance", "uradiance", "auraRadiance", "any3Restricted", "rotaelisRadiance" },
+            new[] { "nativeToggle", "reflectiveUnload", "sceneScoped", "legacyShim", "restartRequired", "builtInLegacy", "doubleRadiance", "deferredFinder", "omegaRadiance", "uradiance", "auraRadiance", "immortalLight", "rngRadiance", "any3Restricted", "rotaelisRadiance", "abskoth", "marmalade", "radianceExtras", "biblicalLasers" },
             StringComparer.OrdinalIgnoreCase);
 
         private readonly LeakAuditor _auditor;
@@ -39,8 +39,14 @@ namespace ManyRadiances.Runtime
                 case "omegaradiance": return new OmegaRadianceAdapter(_auditor, _preloads);
                 case "uradiance": return new UradianceAdapter(_auditor, _preloads);
                 case "auraradiance": return new AuraRadianceAdapter(_auditor, _preloads);
+                case "immortallight": return new ImmortalLightAdapter(_auditor, _preloads);
+                case "rngradiance": return new RngRadianceAdapter(_auditor, _preloads);
                 case "any3restricted": return new AnyRadiance3Adapter(_auditor, _preloads);
                 case "rotaelisradiance": return new RotaelisRadianceAdapter(_auditor, _preloads);
+                case "abskoth": return new AbskothAdapter(_auditor, _preloads);
+                case "marmalade": return new MarmaladeAdapter(_auditor, _preloads);
+                case "radianceextras": return new RadianceExtrasAdapter(_auditor, _preloads);
+                case "biblicallasers": return new BiblicalLasersAdapter(_auditor, _preloads);
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown trusted adapter id");
             }
         }

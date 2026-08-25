@@ -186,8 +186,7 @@ namespace ManyRadiances.Runtime
             }
             _sceneExitRestored = false;
             _completionFallbackStarted = false;
-            if (context.Descriptor.State != ModuleRuntimeState.Active || BossSequenceController.IsInSequence ||
-                _injectionRunning)
+            if (context.Descriptor.State != ModuleRuntimeState.Active || _injectionRunning)
                 return;
             GameManager owner = GameManager.instance;
             if (owner == null)

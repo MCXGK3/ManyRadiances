@@ -244,6 +244,46 @@ namespace ManyRadiances.Runtime
             ReleaseAssetBundles();
         }
 
+        internal int FinalizeDeferredDestruction(ModuleContext context)
+        {
+            int destroyed = 0;
+            foreach (DdolRecord record in _ddolObjects.Values.ToArray())
+                if (record.Ownership == DdolOwnership.Owned && record.GameObject != null)
+                    destroyed += DestroyImmediate(record.GameObject, "owned DDOL root");
+            foreach (GameObject gameObject in _ownedObjects.ToArray())
+                if (gameObject != null)
+                    destroyed += DestroyImmediate(gameObject, "tracked owned object");
+            _ownedObjects.Clear();
+
+            if (context != null)
+            {
+                MonoBehaviour[] behaviours = Resources.FindObjectsOfTypeAll<MonoBehaviour>()
+                    .Where(value => value != null && context.OwnsAssembly(value.GetType().Assembly))
+                    .ToArray();
+                foreach (MonoBehaviour behaviour in behaviours)
+                    destroyed += DestroyImmediate(behaviour, "module Behaviour " + behaviour.GetType().FullName);
+            }
+            if (destroyed > 0)
+                _log.Info($"Finalized {destroyed} deferred module destruction(s) before synchronous audit");
+            return destroyed;
+        }
+
+        private int DestroyImmediate(UObject target, string description)
+        {
+            try
+            {
+                UObject.DestroyImmediate(target);
+                return 1;
+            }
+            catch (Exception exception)
+            {
+                string failure = $"Could not immediately destroy {description}: {exception.Message}";
+                _cleanupFailures.Add(failure);
+                _log.Error(exception, failure);
+                return 0;
+            }
+        }
+
         private void RemoveModuleObjectPools(ModuleContext context)
         {
             if (context?.Assembly == null) return;
@@ -390,7 +430,6 @@ namespace ManyRadiances.Runtime
             foreach (GameObject gameObject in _ownedObjects)
                 if (gameObject != null)
                     UObject.Destroy(gameObject);
-            _ownedObjects.Clear();
         }
 
         private bool RestoreStaticFields()

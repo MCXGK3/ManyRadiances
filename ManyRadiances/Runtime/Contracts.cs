@@ -43,6 +43,13 @@ namespace ManyRadiances.Runtime
         VisualAddon = 300
     }
 
+    public enum RadianceAppearanceMode
+    {
+        Module,
+        RadianceSkin,
+        Vanilla
+    }
+
     public enum ValidationSeverity
     {
         Information,
@@ -190,6 +197,7 @@ namespace ManyRadiances.Runtime
         public Dictionary<string, Dictionary<string, GameObject>> Preloads { get; internal set; }
         public bool HasInitialized { get; internal set; }
         public bool IsStartupActivation { get; internal set; }
+        public bool IsBossSequenceActivation { get; internal set; }
         public bool IsCallbacksBlocked { get; internal set; }
 
         internal void OwnAssembly(Assembly assembly)

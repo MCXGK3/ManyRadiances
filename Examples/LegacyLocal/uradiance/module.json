@@ -25,7 +25,8 @@
     "usesDdol": true,
     "mutatesHeroFsm": false,
     "supportsStacking": false,
-    "needsCachedPreloadsOnReactivate": true
+    "needsCachedPreloadsOnReactivate": true,
+    "supportsBossSequence": true
   },
   "cleanup": {
     "destroyDdolSelectors": [],
@@ -34,5 +35,6 @@
     "restoreInstanceFields": [],
     "resetStaticFields": ["Uradiance.Uradiance::slash_go"]
   },
-  "authors": []
+  "sourceUrl": "https://github.com/MCXGK3/HollowKnight-rogue/tree/main/ModBosses/URadiance",
+  "authors": ["MCXGK3"]
 }

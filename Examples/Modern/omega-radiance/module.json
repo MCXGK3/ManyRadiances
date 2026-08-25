@@ -18,8 +18,8 @@
   "requiresMods": ["ModCommon"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": false },
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": false, "supportsBossSequence": true },
   "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [], "resetStaticFields": [] },
   "sourceUrl": "https://github.com/Talezshadid/Omega-Radiance",
-  "authors": []
+  "authors": ["Talezshadid"]
 }

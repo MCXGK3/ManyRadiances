@@ -46,7 +46,8 @@ namespace ManyRadiances.Runtime
 
     public sealed class LoadoutManager
     {
-        private readonly Settings _settings;
+        private const string SingleConfigurationId = "single-configuration";
+        private Settings _settings;
         private readonly RuntimeLog _log;
 
         public LoadoutManager(Settings settings, RuntimeLog log)
@@ -56,62 +57,40 @@ namespace ManyRadiances.Runtime
             Normalize();
         }
 
-        public IReadOnlyList<LoadoutProfile> Profiles => _settings.loadouts;
-        public LoadoutProfile Current => Find(_settings.currentLoadoutId) ?? Profiles.First();
-        public LoadoutProfile Pending => Find(_settings.pendingLoadoutId) ?? Current;
-
-        public LoadoutProfile Find(string id) => _settings.loadouts.FirstOrDefault(
-            profile => string.Equals(profile.Id, id, StringComparison.OrdinalIgnoreCase));
-
-        public LoadoutProfile Create(string name)
+        public LoadoutProfile Current => _settings.appliedConfiguration;
+        public LoadoutProfile Pending => _settings.pendingConfiguration;
+        public bool HostEnabled
         {
-            LoadoutProfile profile = new LoadoutProfile
-            {
-                Id = "loadout-" + Guid.NewGuid().ToString("N"),
-                Name = MakeUniqueName(string.IsNullOrWhiteSpace(name) ? "New Loadout" : name.Trim())
-            };
-            _settings.loadouts.Add(profile);
-            _settings.pendingLoadoutId = profile.Id;
-            _log.Info($"Created loadout '{profile.Name}' ({profile.Id})");
-            return profile;
+            get => _settings.hostEnabled;
+            set => _settings.hostEnabled = value;
         }
 
-        public bool Rename(string id, string name)
+        public bool EnableInPantheons
         {
-            LoadoutProfile profile = Find(id);
-            if (profile == null || string.IsNullOrWhiteSpace(name)) return false;
-            profile.Name = MakeUniqueName(name.Trim(), profile.Id);
-            return true;
+            get => _settings.enableInPantheons;
+            set => _settings.enableInPantheons = value;
         }
 
-        public bool Delete(string id)
+        public RadianceAppearanceMode AppearanceMode
         {
-            LoadoutProfile profile = Find(id);
-            if (profile == null || _settings.loadouts.Count <= 1) return false;
-            if (string.Equals(_settings.currentLoadoutId, id, StringComparison.OrdinalIgnoreCase))
-            {
-                _log.Warn("Cannot delete the currently applied loadout; apply another loadout first");
-                return false;
-            }
-            _settings.loadouts.Remove(profile);
-            if (string.Equals(_settings.pendingLoadoutId, id, StringComparison.OrdinalIgnoreCase))
-                _settings.pendingLoadoutId = _settings.currentLoadoutId;
-            _log.Info($"Deleted loadout '{profile.Name}' ({profile.Id})");
-            return true;
+            get => Enum.TryParse(_settings.appearanceMode, true, out RadianceAppearanceMode value)
+                ? value
+                : RadianceAppearanceMode.Module;
+            set => _settings.appearanceMode = value.ToString();
         }
 
-        public bool SelectPending(string id)
+        public void Reload(Settings settings)
         {
-            LoadoutProfile profile = Find(id);
-            if (profile == null) return false;
-            _settings.pendingLoadoutId = id;
-            _log.Info($"Pending loadout changed to {profile.Name}");
-            return true;
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Normalize();
         }
 
-        public void MarkApplied(string id)
+        public void MarkApplied(string ignoredId)
         {
-            if (Find(id) != null) _settings.currentLoadoutId = id;
+            LoadoutProfile applied = Pending.Clone();
+            applied.Id = SingleConfigurationId;
+            applied.Name = "Applied Configuration";
+            _settings.appliedConfiguration = applied;
         }
 
         public void SetModuleEnabled(ModuleDescriptor module, bool enabled)
@@ -172,7 +151,7 @@ namespace ManyRadiances.Runtime
         public void NormalizeAgainstCatalog(ModuleCatalog catalog)
         {
             if (catalog == null) throw new ArgumentNullException(nameof(catalog));
-            foreach (LoadoutProfile profile in _settings.loadouts)
+            foreach (LoadoutProfile profile in new[] { Current, Pending })
             {
                 string before = Describe(profile);
                 string originalBase = profile.BaseModuleId;
@@ -233,7 +212,7 @@ namespace ManyRadiances.Runtime
                     }
                 }
             }
-            _settings.schemaVersion = Math.Max(_settings.schemaVersion, 4);
+            _settings.schemaVersion = Math.Max(_settings.schemaVersion, 6);
         }
 
         public static string Describe(LoadoutProfile profile)
@@ -249,37 +228,54 @@ namespace ManyRadiances.Runtime
         {
             _settings.loadouts ??= new List<LoadoutProfile>();
             _settings.loadouts.RemoveAll(profile => profile == null);
-            HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (LoadoutProfile profile in _settings.loadouts)
-            {
-                if (string.IsNullOrWhiteSpace(profile.Id) || !ids.Add(profile.Id))
-                    profile.Id = "loadout-" + Guid.NewGuid().ToString("N");
-                profile.Name = string.IsNullOrWhiteSpace(profile.Name) ? "Unnamed Loadout" : profile.Name.Trim();
-                profile.MutatorIds ??= new List<string>();
-                profile.AddonIds ??= new List<string>();
-                profile.ModuleModes = new Dictionary<string, string>(
-                    profile.ModuleModes ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
-                Deduplicate(profile.MutatorIds);
-                Deduplicate(profile.AddonIds);
-            }
+            _settings.legacyLoadoutsBackup ??= new List<LoadoutProfile>();
+            if (_settings.legacyLoadoutsBackup.Count == 0 && _settings.loadouts.Count > 0)
+                _settings.legacyLoadoutsBackup.AddRange(_settings.loadouts.Select(profile => profile.Clone()));
 
-            if (_settings.loadouts.Count == 0)
-                _settings.loadouts.Add(new LoadoutProfile { Id = "vanilla", Name = "Vanilla" });
-            if (Find(_settings.currentLoadoutId) == null)
-                _settings.currentLoadoutId = _settings.loadouts[0].Id;
-            if (Find(_settings.pendingLoadoutId) == null)
-                _settings.pendingLoadoutId = _settings.currentLoadoutId;
+            LoadoutProfile legacyCurrent = _settings.loadouts.FirstOrDefault(profile =>
+                string.Equals(profile.Id, _settings.currentLoadoutId, StringComparison.OrdinalIgnoreCase)) ??
+                                           _settings.loadouts.FirstOrDefault();
+            LoadoutProfile legacyPending = _settings.loadouts.FirstOrDefault(profile =>
+                string.Equals(profile.Id, _settings.pendingLoadoutId, StringComparison.OrdinalIgnoreCase)) ??
+                                           legacyCurrent;
+            bool migrated = _settings.appliedConfiguration == null || _settings.pendingConfiguration == null;
+            if (_settings.appliedConfiguration == null)
+                _settings.appliedConfiguration = legacyCurrent?.Clone() ?? NewVanilla();
+            if (_settings.pendingConfiguration == null)
+                _settings.pendingConfiguration = legacyPending?.Clone() ?? _settings.appliedConfiguration.Clone();
+            if (_settings.schemaVersion < 5 && _settings.inPat)
+                _settings.enableInPantheons = true;
+            if (!Enum.TryParse(_settings.appearanceMode, true, out RadianceAppearanceMode _))
+                _settings.appearanceMode = RadianceAppearanceMode.Module.ToString();
+
+            NormalizeProfile(_settings.appliedConfiguration, "Applied Configuration");
+            NormalizeProfile(_settings.pendingConfiguration, "Pending Configuration");
+            _settings.schemaVersion = 6;
+            if (migrated)
+                _log.Info($"Migrated named loadouts to one applied/pending configuration; " +
+                          $"legacyBackup={_settings.legacyLoadoutsBackup.Count}; " +
+                          $"applied={Describe(Current)}; pending={Describe(Pending)}");
         }
 
-        private string MakeUniqueName(string requested, string exceptId = null)
+        private static void NormalizeProfile(LoadoutProfile profile, string name)
         {
-            string candidate = requested;
-            int suffix = 2;
-            while (_settings.loadouts.Any(profile =>
-                       !string.Equals(profile.Id, exceptId, StringComparison.OrdinalIgnoreCase) &&
-                       string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase)))
-                candidate = requested + " " + suffix++;
-            return candidate;
+            profile.Id = SingleConfigurationId;
+            profile.Name = name;
+            profile.MutatorIds ??= new List<string>();
+            profile.AddonIds ??= new List<string>();
+            profile.ModuleModes = new Dictionary<string, string>(
+                profile.ModuleModes ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            Deduplicate(profile.MutatorIds);
+            Deduplicate(profile.AddonIds);
+        }
+
+        private static LoadoutProfile NewVanilla()
+        {
+            return new LoadoutProfile
+            {
+                Id = SingleConfigurationId,
+                Name = "Applied Configuration"
+            };
         }
 
         private static void RemoveModule(LoadoutProfile profile, string id)

@@ -18,6 +18,7 @@ namespace ManyRadiances.Runtime
         private readonly ModuleCatalog _catalog;
         private readonly LoadoutManager _loadouts;
         private readonly SwitchCoordinator _switcher;
+        private readonly RadianceAppearanceArbiter _appearance;
         private readonly RuntimeLog _log;
         private StatueSnapshot _snapshot;
         private GameObject _haloRoot;
@@ -31,11 +32,13 @@ namespace ManyRadiances.Runtime
             ModuleCatalog catalog,
             LoadoutManager loadouts,
             SwitchCoordinator switcher,
+            RadianceAppearanceArbiter appearance,
             RuntimeLog log)
         {
             _catalog = catalog;
             _loadouts = loadouts;
             _switcher = switcher;
+            _appearance = appearance;
             _log = log;
         }
 
@@ -62,6 +65,12 @@ namespace ManyRadiances.Runtime
 
         public bool TryGetSelection(out ModuleDescriptor module, out string mode)
         {
+            if (!_loadouts.HostEnabled)
+            {
+                module = null;
+                mode = null;
+                return false;
+            }
             bool workshop = string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
                 Workshop, StringComparison.Ordinal);
             ModuleDescriptor selected = workshop ? PendingManagedModule() : ActiveManagedModule();
@@ -82,29 +91,56 @@ namespace ManyRadiances.Runtime
             if (statue == null) return;
             EnsureSnapshot(statue);
 
+            if (!_loadouts.HostEnabled)
+            {
+                string disabledFingerprint = $"{scene.handle}:{statue.GetInstanceID()}:host-disabled";
+                if (string.Equals(_appliedFingerprint, disabledFingerprint, StringComparison.Ordinal)) return;
+                _snapshot.Restore();
+                DestroyHaloPreview();
+                _appliedFingerprint = disabledFingerprint;
+                _log.InfoOnce("statue.preview." + disabledFingerprint,
+                    "ManyRadiances is disabled; restored the workshop statue and released preview ownership");
+                return;
+            }
+
             ModuleDescriptor module = PendingManagedModule();
             string mode = module == null ? "vanilla" : _loadouts.Pending.GetMode(module.Id) ?? "normal";
-            string fingerprint = $"{scene.handle}:{statue.GetInstanceID()}:{module?.Id ?? "vanilla"}:{mode}";
+            RadianceAppearanceMode appearanceMode = _appearance.EffectiveMode;
+            string fingerprint = $"{scene.handle}:{statue.GetInstanceID()}:{module?.Id ?? "vanilla"}:{mode}:" +
+                                 $"{appearanceMode}:{_appearance.SelectionFingerprint}";
             if (string.Equals(_appliedFingerprint, fingerprint, StringComparison.OrdinalIgnoreCase)) return;
 
             _snapshot.Restore();
             DestroyHaloPreview();
-            if (module == null)
+            if (appearanceMode == RadianceAppearanceMode.Vanilla ||
+                appearanceMode == RadianceAppearanceMode.Module && module == null)
             {
                 _appliedFingerprint = fingerprint;
                 _log.InfoOnce("statue.preview." + fingerprint, "Restored vanilla Radiance statue preview");
                 return;
             }
 
-            ApplyManagedVisual(statue, module.Id, mode);
+            if (appearanceMode == RadianceAppearanceMode.Module)
+                ApplyManagedVisual(statue, module.Id, mode);
+            else
+            {
+                GameObject mesh = RotaelisArenaCompatibilityProxy.FindInScene(scene, "GG_statues_0006_5 (1)");
+                _appearance.ApplyStatue(mesh?.GetComponent<SpriteRenderer>());
+            }
             _snapshot.CaptureLastWritten();
             _appliedFingerprint = fingerprint;
             if (!_snapshot.LogicalFieldsUnchanged())
                 _log.WarnLimited("statue.logical-mutation." + scene.handle,
                     "Radiance statue logical fields changed during a visual-only preview; no logical value was restored");
+            string previewSource = PreviewSourceName(appearanceMode, module?.Id);
             _log.InfoOnce("statue.preview." + fingerprint,
-                $"Applied immediate statue preview: module={module.Id}; mode={mode}; fingerprint={fingerprint}");
+                $"Applied immediate statue preview: source={previewSource}; mode={mode}; fingerprint={fingerprint}");
         }
+
+        internal static string PreviewSourceName(RadianceAppearanceMode appearanceMode, string moduleId) =>
+            appearanceMode == RadianceAppearanceMode.RadianceSkin
+                ? "radiance-skin"
+                : moduleId ?? "vanilla";
 
         private void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -127,12 +163,14 @@ namespace ManyRadiances.Runtime
 
         private ModuleDescriptor PendingManagedModule()
         {
+            if (!_loadouts.HostEnabled) return null;
             ModuleDescriptor module = _catalog.Find(_loadouts.Pending.BaseModuleId);
             return IsManaged(module) ? module : null;
         }
 
-        private ModuleDescriptor ActiveManagedModule() =>
-            _switcher.ActiveModules.FirstOrDefault(IsManaged);
+        private ModuleDescriptor ActiveManagedModule() => _loadouts.HostEnabled
+            ? _switcher.ActiveModules.FirstOrDefault(IsManaged)
+            : null;
 
         private static bool IsManaged(ModuleDescriptor module) =>
             string.Equals(module?.Manifest?.Adapter, "rotaelisRadiance", StringComparison.OrdinalIgnoreCase);
@@ -196,6 +234,7 @@ namespace ManyRadiances.Runtime
             Scene scene = statue.scene;
             GameObject originalMesh = RotaelisArenaCompatibilityProxy.FindInScene(
                 scene, "GG_statues_0006_5 (1)");
+            _appearance.RestoreStatueBaseline(originalMesh?.GetComponent<SpriteRenderer>());
             GameObject plaque = statue.transform.Find("Base/Plaque")?.gameObject;
             _snapshot = new StatueSnapshot(
                 statue, dreamSwitch?.gameObject, lit?.gameObject,
@@ -205,6 +244,7 @@ namespace ManyRadiances.Runtime
                 particles,
                 new[]
                 {
+                    originalMesh?.GetComponent<SpriteRenderer>(),
                     FindRenderer(lit, "haze"), FindRenderer(lit, "plinth_glow"),
                     FindRenderer(lit, "dream_glowy_guy")
                 },
@@ -473,10 +513,28 @@ namespace ManyRadiances.Runtime
         {
             private readonly SpriteRenderer _target;
             private readonly Color _original;
+            private readonly Sprite _originalSprite;
             private Color _last;
-            public RendererSnapshot(SpriteRenderer target) { _target = target; _original = target.color; CaptureLast(); }
-            public void CaptureLast() { if (_target != null) _last = _target.color; }
-            public void RestoreIfOwned() { if (_target != null && Approximately(_target.color, _last)) _target.color = _original; }
+            private Sprite _lastSprite;
+            public RendererSnapshot(SpriteRenderer target)
+            {
+                _target = target;
+                _original = target.color;
+                _originalSprite = target.sprite;
+                CaptureLast();
+            }
+            public void CaptureLast()
+            {
+                if (_target == null) return;
+                _last = _target.color;
+                _lastSprite = _target.sprite;
+            }
+            public void RestoreIfOwned()
+            {
+                if (_target == null) return;
+                if (Approximately(_target.color, _last)) _target.color = _original;
+                if (_target.sprite == _lastSprite) _target.sprite = _originalSprite;
+            }
         }
 
         private sealed class Tk2dColorSnapshot

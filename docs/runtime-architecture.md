@@ -22,11 +22,23 @@ Discovered -> LoadedInactive -> Prepared -> PendingActivation -> Active
 
 ## 场景协议
 
-菜单只修改 Pending Loadout。进入 `GG_Radiance` 的 `BeforeSceneLoadHook` 依次激活“基础替换、旧 Mutator、攻击扩展、视觉扩展”，确保第三方 Hook 能收到 Boss FSM 的 `OnEnable/Start`。直接从 `GG_Radiance` 重载同一场战斗时没有安全场景证据，因此不会切换。
+菜单只修改唯一配置的 Pending 副本。进入 `GG_Radiance` 的 `BeforeSceneLoadHook` 依次激活“基础替换、旧 Mutator、攻击扩展、视觉扩展”，确保第三方 Hook 能收到 Boss FSM 的 `OnEnable/Start`。直接从 `GG_Radiance` 重载同一场战斗时没有安全场景证据，因此不会切换。
 
-离开 `GG_Radiance` 后等待一帧，再逆序执行：阻断回调、停协程/Behaviour、调用 Unload、补充清理、销毁 owned DDOL、恢复静态快照、释放 AssetBundle、静置 preload、泄漏审计。审计失败会锁定运行时。首版检测到 `BossSequenceController.IsInSequence` 时不激活模块。
+宿主总开关也使用同一安全边界。战斗中关闭只产生待应用状态；离场完成逆序清理后才释放外观仲裁和雕像预览。若 RadianceSkin 独立启用，宿主关闭时会把其原始 Hook 交还给 RadianceSkin。重新启用后，已保存的模块组合仍会在下一次安全进入时生效。
 
-字段级追踪采用“基线、模块最后写入值、当前值”三方比较。只有当前值仍等于模块最后写入值时才回滚基线；一旦检测到外部后写，外部状态会被保留。Aura 的剑雨会直接写对象池 Sword/Nail 的 `Rigidbody2D.gravityScale = 0` 并反向放大速度，Normalizer v6 会拦截这两种 setter，停用时恢复仍由 Aura 持有的状态。
+离开 `GG_Radiance` 后等待一帧，再逆序执行：阻断回调、停协程/Behaviour、调用 Unload、补充清理、销毁 owned DDOL、恢复静态快照、释放 AssetBundle、静置 preload、泄漏审计。审计失败会锁定运行时。
+
+`BossSequenceController.IsInSequence` 中只有用户开启“在万神殿启用”后才激活模块。`PantheonSafetyGate` 会在任何 Entry 初始化前检查完整有序组合：只要一个未来模块未声明 `supportsBossSequence=true`，整套模块回退原版并记录阻止列表，不会部分加载。当前 24 个精确已知外部模块与 Forgotten Light 均已开放。
+
+五门激活完成后，`PantheonCompletionGuard` 最后安装 `PlayMakerFSM.OnEnable/Start` 包装器。它在第三方 Hook 运行前保存当前场景的原版结算状态，运行后只恢复 `Absolute Radiance/Control` 的终局状态和 `Boss_Scene_Controller/Dream Return`；并在场景启动后的三帧内补抓延迟初始化。攻击、阶段、Hero、PlayerData 和 DEBUG Mod 状态都不在此守卫范围。BAL 的模块级守卫仍负责清理其激光环，宿主级守卫负责统一保留 `EndGGBossScene` 链路。
+
+已知模块中 Any 3/Quasar 使用 MR 自有场景注入，不读取它们原来的五门菜单开关；Immortal Light 的精确版本则在五门激活期间临时设置上游 `setting.inPantheon=true`，离开战斗后恢复原值，避免污染第三方设置文件。
+
+外观仲裁在模块 Hook 安装后把宿主捕获/应用 Hook 重新排到末端：先保存当前场景干净视觉，允许攻击模块初始化，再按 Boss Module、RadianceSkin 或 Vanilla 写入。恢复同样比较“当前值是否仍等于宿主最后写入值”，避免覆盖 Debug Mod 或其他 Mod 的后写。
+
+字段级追踪采用“基线、模块最后写入值、当前值”三方比较。只有当前值仍等于模块最后写入值时才回滚基线；一旦检测到外部后写，外部状态会被保留。Aura 的剑雨会直接写对象池 Sword/Nail 的 `Rigidbody2D.gravityScale = 0` 并反向放大速度，Normalizer v12 会拦截这两种 setter，停用时恢复仍由 Aura 持有的状态。v12 还只针对精确 Ultimatum 1.5 哈希，把发布 DLL 遗留的 9 个 `ModCommon.Util.FsmutilExt` 调用改到同签名的 `SFCore.Utils.FsmUtil`，并移除缓存副本中的 ModCommon 引用。
+
+RNGRadiance 的精确版本原本在 `ObjectPool.Spawn` 已激活光球、`Init` 已运行后才改 `Init/SetScale`，因此可见尺寸可能沿用上一次池值，而 Chase 动作读取本次速度。v12 用宿主动作在 `Spawn Fireball` 发出 `FIRE` 前直接同步 Transform、伤害与后续 Chase 参数；每个被修改的光球会在回收前从 `spawnedObjects/pooledObjects` 摘除并销毁，模块停用时还会按实例引用兜底清扫，不会清空或重置其他模组未触碰的原版光球。
 
 清理选择器采用受限格式，不执行表达式：
 
@@ -44,6 +56,6 @@ FSM 快照恢复原 Actions/Transitions 数组，并浅恢复每个 action/trans
 - `Experimental`：结构允许场景边界切换，但尚未通过完整游戏内循环或仍需观察。
 - `RestartRequired`：存在强名称、不可逆修改、未知 DDOL/Hook 或缺少可信清理路径。
 
-为保证首版五门始终原版，宿主不会从嵌套 `Modules` 执行 `RestartRequired` DLL：这类条目只用于诊断和阻止误热切换。若必须使用，只能把它作为普通 Mod 恢复到 Modding API 目录并重启游戏，且不能与 ManyRadiances 的同类模块同时启用。未来只有在能门控 `BossSequence` 后才会考虑启动期托管。
+宿主不会从嵌套 `Modules` 执行 `RestartRequired` DLL：这类条目只用于诊断和阻止误热切换。若必须使用，只能把它作为普通 Mod 恢复到 Modding API 目录并重启游戏，且不能与 ManyRadiances 的同类模块同时启用。万神殿能力与热切换能力分别声明；精确已知版本由宿主升级能力，未知新版本仍必须显式通过 `supportsBossSequence` 门控。
 
 支持等级与精确 DLL 哈希绑定。更换版本后必须重新分析和验收，不能只改 manifest 哈希。

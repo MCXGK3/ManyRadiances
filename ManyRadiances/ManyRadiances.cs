@@ -16,6 +16,7 @@ namespace ManyRadiances
         private DependencyResolver _dependencies;
         private ModuleHost _host;
         private LoadoutManager _loadouts;
+        private RadianceAppearanceArbiter _appearance;
         private SwitchCoordinator _switcher;
         private ModuleMenuBridge _menus;
         private RadianceStatueController _statue;
@@ -33,11 +34,12 @@ namespace ManyRadiances
             ComposeRuntime();
         }
 
-        public override string GetVersion() => "0.4.0.3-experimental";
+        public override string GetVersion() => "0.5.2.1";
 
         public override List<(string, string)> GetPreloadNames()
         {
             List<(string, string)> requested = _preloads.GetRequestedPreloads();
+            RadianceVanillaVisualBaseline.EnsurePreloadRequest(requested);
             _runtimeLog.Info($"GetPreloadNames returning {requested.Count} unique request(s)");
             return requested;
         }
@@ -49,6 +51,7 @@ namespace ManyRadiances
             if (_firstInitialize)
             {
                 _catalog.ValidateRuntimeDependencies(_dependencies);
+                _appearance.CaptureVanillaBaseline(preloadedObjects);
                 _preloads.Capture(preloadedObjects);
                 DetectExternallyLoadedRadianceMods();
                 _runtimeLog.Info("Loaded current profile: " + LoadoutManager.Describe(_loadouts.Current));
@@ -57,6 +60,7 @@ namespace ManyRadiances
             }
 
             InstallHooks();
+            _appearance.Start();
             _switcher.Start();
             _statue.Start();
             _runtimeLog.Info($"Initialize complete; modules={_catalog.Modules.Count}, " +
@@ -68,6 +72,7 @@ namespace ManyRadiances
             _runtimeLog.Info("Unload requested for ManyRadiances host");
             RemoveHooks();
             _statue.Dispose();
+            _appearance.Dispose();
             _switcher.Dispose();
             _runtimeLog.Info("ManyRadiances behavior unloaded; catalog, Entry instances and preload baselines remain resident");
         }
@@ -78,6 +83,11 @@ namespace ManyRadiances
         void IGlobalSettings<Settings>.OnLoadGlobal(Settings settings)
         {
             s_ = settings ?? new Settings();
+            if (_loadouts == null) return;
+            SettingsMigrator.MigrateLegacy(s_, _runtimeLog);
+            _loadouts.Reload(s_);
+            _loadouts.NormalizeAgainstCatalog(_catalog);
+            _switcher?.ReloadAppliedConfiguration();
         }
 
         Settings IGlobalSettings<Settings>.OnSaveGlobal() => s_;
@@ -105,10 +115,12 @@ namespace ManyRadiances
             AdapterRegistry adapters = new AdapterRegistry(auditor, _preloads);
             _host = new ModuleHost(normalizer, _dependencies, _preloads, adapters, _runtimeLog);
             ConflictResolver conflicts = new ConflictResolver(_catalog);
-            _switcher = new SwitchCoordinator(_loadouts, conflicts, _host, _runtimeLog);
-            _statue = new RadianceStatueController(_catalog, _loadouts, _switcher, _runtimeLog);
+            _appearance = new RadianceAppearanceArbiter(_loadouts, _runtimeLog);
+            _switcher = new SwitchCoordinator(_loadouts, conflicts, _host, _appearance, _runtimeLog);
+            _statue = new RadianceStatueController(_catalog, _loadouts, _switcher, _appearance, _runtimeLog);
+            _appearance.SelectionChanged += _statue.RefreshNow;
             _menus = new ModuleMenuBridge(
-                _catalog, _loadouts, _host, _switcher, _runtimeLog, _statue.RefreshNow);
+                _catalog, _loadouts, _host, _switcher, _appearance, _runtimeLog, _statue.RefreshNow);
         }
 
         private void InstallHooks()
@@ -167,7 +179,7 @@ namespace ManyRadiances
 
         private void OnPlayMakerFsmEnable(On.PlayMakerFSM.orig_OnEnable orig, PlayMakerFSM self)
         {
-            if (!BossSequenceController.IsInSequence && ForgottenLightActive() && self != null &&
+            if (ForgottenLightActive() && self != null &&
                 self.gameObject.name == "Absolute Radiance" && self.FsmName == "Control")
             {
                 _runtimeLog.Info("Applying retained Forgotten Light component to Absolute Radiance/Control");
@@ -178,7 +190,7 @@ namespace ManyRadiances
 
         private string LanguageGet(string key, string sheetTitle, string original)
         {
-            if (BossSequenceController.IsInSequence) return original;
+            if (_switcher?.IsHostApplied != true) return original;
             if (_statue.TryGetSelection(out ModuleDescriptor rotaelis, out string mode))
             {
                 bool hard = string.Equals(mode, "hard", StringComparison.OrdinalIgnoreCase);

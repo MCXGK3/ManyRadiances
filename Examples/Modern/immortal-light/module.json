@@ -7,7 +7,7 @@
   "entryType": "ImmortalLight.ImmortalLight",
   "sha256": "f24ad23bb242aa778d59868febf83cdb40df16f8f5eb2029fb68551a3b634e9b",
   "role": "legacyMutator",
-  "adapter": "nativeToggle",
+  "adapter": "immortalLight",
   "lifecycle": "sceneBoundary",
   "activationBoundary": "GG_Radiance",
   "supportLevel": "Experimental",
@@ -18,7 +18,7 @@
   "requiresMods": ["Satchel", "WavLib"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true },
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "supportsBossSequence": true },
   "cleanup": {
     "destroyDdolSelectors": [],
     "removeComponentTypes": ["ImmortalLight.Immortal"],

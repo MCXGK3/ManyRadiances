@@ -29,7 +29,7 @@
       "enum": ["fullReplacement", "legacyMutator", "addon"]
     },
     "adapter": {
-      "enum": ["nativeToggle", "reflectiveUnload", "sceneScoped", "legacyShim", "restartRequired", "doubleRadiance", "deferredFinder", "omegaRadiance", "uradiance", "auraRadiance", "any3Restricted", "rotaelisRadiance"]
+      "enum": ["nativeToggle", "reflectiveUnload", "sceneScoped", "legacyShim", "restartRequired", "doubleRadiance", "deferredFinder", "omegaRadiance", "uradiance", "auraRadiance", "rngRadiance", "any3Restricted", "rotaelisRadiance", "abskoth", "marmalade", "radianceExtras", "biblicalLasers"]
     },
     "lifecycle": { "const": "sceneBoundary" },
     "activationBoundary": { "const": "GG_Radiance" },
@@ -88,7 +88,8 @@
         "mutatesHeroFsm": { "type": "boolean", "default": false },
         "supportsStacking": { "type": "boolean", "default": false },
         "needsCachedPreloadsOnReactivate": { "type": "boolean", "default": false },
-        "hasPreloadSceneHooks": { "type": "boolean", "default": false }
+        "hasPreloadSceneHooks": { "type": "boolean", "default": false },
+        "supportsBossSequence": { "type": "boolean", "default": false }
       }
     },
     "cleanup": {
@@ -105,7 +106,9 @@
     },
     "settingsFile": { "type": "string", "pattern": "^[^/\\\\]+\\.json$" },
     "sourceUrl": { "type": "string", "format": "uri" },
-    "authors": { "$ref": "#/$defs/stringArray" }
+    "authors": { "$ref": "#/$defs/stringArray" },
+    "warning": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "warningZh": { "type": "string", "minLength": 1, "maxLength": 1024 }
   },
   "$defs": {
     "moduleIds": {

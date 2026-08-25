@@ -1,4 +1,6 @@
 ﻿using IL.HutongGames.PlayMaker;
+// Adapted from Hoo-Knows/HollowKnight.ChallengeMode, ForgottenLightU.cs.
+// Copyright (c) 2022 Hoo-Knows, MIT License. See THIRD-PARTY-NOTICES.md.
 using  Random= System.Random;
 using PMFsmFloat = HutongGames.PlayMaker.FsmFloat;
 
@@ -23,8 +25,6 @@ namespace ManyRadiances
         private AudioClip orbBeamFireClip;
 
         private AudioSource audioSource;
-
-        private int num = 0;
 
         // These actions live on pooled projectile objects. Replacing their FsmFloat
         // fields without restoring them leaks Forgotten Light behaviour into later fights.
@@ -259,11 +259,12 @@ namespace ManyRadiances
                     string stateLocal = state[i];
                     int actionNumLocal = actionNum[i];
                     //orb.LocateMyFSM(fsmLocal).GetActions<Action>().Length = 0;
-                    if (orb.LocateMyFSM(fsmLocal).GetState(stateLocal).Actions.Length > actionNumLocal)
+                    PlayMakerFSM orbFsm = orb.LocateMyFSM(fsmLocal);
+                    if (orbFsm.GetValidState(stateLocal).Actions.Length > actionNumLocal)
                     {
-                        orb.LocateMyFSM(fsmLocal).RemoveAction(stateLocal, 0);
+                        orbFsm.RemoveAction(stateLocal, 0);
                     }
-                    orb.LocateMyFSM(fsmLocal).InsertCustomAction(stateLocal, () =>
+                    orbFsm.InsertCustomAction(stateLocal, () =>
                     {       
                             //Log(a);
                             StartCoroutine(Orbs(orb.transform.position));

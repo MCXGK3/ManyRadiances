@@ -18,7 +18,8 @@
   "requiresMods": ["ModCommon"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true },
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "supportsBossSequence": true },
   "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": ["SupernovaRadiance.RadianceFinder"], "restoreFsmSnapshots": [], "resetStaticFields": [] },
-  "authors": []
+  "sourceUrl": "https://www.youtube.com/@radiantnova",
+  "authors": ["radiantnova"]
 }

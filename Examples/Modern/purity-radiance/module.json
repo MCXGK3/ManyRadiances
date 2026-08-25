@@ -32,7 +32,8 @@
   ],
   "capabilities": {
     "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": false,
-    "supportsStacking": false, "needsCachedPreloadsOnReactivate": false
+    "supportsStacking": false, "needsCachedPreloadsOnReactivate": false,
+    "supportsBossSequence": true
   },
   "cleanup": {
     "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [],

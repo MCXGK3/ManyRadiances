@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "any-radiance-3",
-  "displayName": "Any Radiance 3.0",
+  "displayName": "Any Radiance 3",
   "version": "1.0.0.0",
   "assemblyFile": "AnyRadiance.dll",
   "entryType": "AnyRadiance.AnyRadiance",
@@ -18,7 +18,7 @@
   "requiresMods": ["Vasi"],
   "loadAfter": [],
   "preloads": [],
-  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false },
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false, "supportsBossSequence": true },
   "cleanup": {
     "destroyDdolSelectors": [],
     "removeComponentTypes": [
@@ -47,5 +47,5 @@
     ]
   },
   "sourceUrl": "https://github.com/jngo102/AnyRadiance",
-  "authors": []
+  "authors": ["jngo102"]
 }

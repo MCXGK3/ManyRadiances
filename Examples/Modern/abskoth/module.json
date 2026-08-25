@@ -7,19 +7,21 @@
   "entryType": "Abskoth.Abskoth",
   "sha256": "aaa9fa5a573ff3fcdd7cadabb34cf47f152bbbd5399f0ebfca2c151f040be59a",
   "role": "addon",
-  "adapter": "restartRequired",
+  "adapter": "abskoth",
   "lifecycle": "sceneBoundary",
   "activationBoundary": "GG_Radiance",
-  "supportLevel": "RestartRequired",
+  "supportLevel": "Experimental",
   "loadPhase": "AttackAddon",
   "exclusiveGroups": ["absrad.addon"],
   "conflictsWith": [],
   "compatibleWith": [],
   "requiresMods": [],
   "loadAfter": [],
-  "preloads": [],
-  "capabilities": { "nativeUnload": false, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": true },
-  "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [], "resetStaticFields": [] },
+  "preloads": [
+    { "scene": "Deepnest_East_16", "object": "Warrior/Ghost Warrior Markoth" }
+  ],
+  "capabilities": { "nativeUnload": false, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": true, "needsCachedPreloadsOnReactivate": true, "supportsBossSequence": true },
+  "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": ["Abskoth.AbskothBehaviour"], "restoreFsmSnapshots": [], "resetStaticFields": ["Abskoth.Abskoth::Instance"] },
   "sourceUrl": "https://github.com/AngelSassin/Abskoth",
   "authors": ["AngelSassin"]
 }

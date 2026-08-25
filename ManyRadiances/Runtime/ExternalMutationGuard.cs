@@ -26,6 +26,8 @@ namespace ManyRadiances.Runtime
         public void Destroy(Assembly caller, UObject target, float delay, bool immediate, bool allowDestroyingAssets)
         {
             if (target == null) return;
+            if (RngOrbCompatibilityProxy.TryDestroy(
+                    caller, target, delay, immediate, allowDestroyingAssets)) return;
             GameObject gameObject = ResolveGameObject(target);
             if (gameObject != null && IsProtectedExternalObject(caller, target, gameObject))
             {
