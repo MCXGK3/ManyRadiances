@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Copy this file to LocalBuildProperties.props and edit the local paths. -->
+    <HollowKnightRefs>D:\Games\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed</HollowKnightRefs>
+    <SatchelPath>$(HollowKnightRefs)\Mods\Satchel\Satchel.dll</SatchelPath>
+    <WavLibPath>$(HollowKnightRefs)\Mods\WavLib\WavLib.dll</WavLibPath>
+    <ExportDir>$(MSBuildThisFileDirectory)artifacts</ExportDir>
+    <!-- Set true only when you intentionally want builds copied into the game. -->
+    <DeployMod>false</DeployMod>
+  </PropertyGroup>
+</Project>

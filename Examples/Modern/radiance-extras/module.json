@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "radiance-extras",
+  "displayName": "Radiance Extras",
+  "version": "1.0.0.0",
+  "assemblyFile": "RadianceExtras.dll",
+  "entryType": "Mod1.RadianceExtras",
+  "sha256": "bc4fafb1af8f932c553cf5b76ffd9afdf4926ab4327f32f172abdbfae54c167f",
+  "role": "addon",
+  "adapter": "radianceExtras",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "AttackAddon",
+  "exclusiveGroups": ["absrad.addon"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel"],
+  "loadAfter": ["marmalade"],
+  "preloads": [
+    { "scene": "RestingGrounds_02_boss", "object": "Warrior/Ghost Warrior Xero/Sword 1" },
+    { "scene": "RestingGrounds_02_boss", "object": "Warrior/Ghost Warrior Xero/Sword 2" },
+    { "scene": "RestingGrounds_02_boss", "object": "Warrior/Ghost Warrior Xero/Sword 3" },
+    { "scene": "RestingGrounds_02_boss", "object": "Warrior/Ghost Warrior Xero/Sword 4" },
+    { "scene": "Mines_07", "object": "Crystal Flyer" },
+    { "scene": "GG_Watcher_Knights", "object": "Battle Control/Black Knight 1" },
+    { "scene": "Deepnest_East_16", "object": "Warrior/Ghost Warrior Markoth" }
+  ],
+  "capabilities": { "nativeUnload": false, "usesDdol": true, "mutatesHeroFsm": false, "supportsStacking": true, "needsCachedPreloadsOnReactivate": true, "supportsBossSequence": true },
+  "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": ["Mod1.DummyComponent"], "restoreFsmSnapshots": [], "resetStaticFields": [] },
+  "sourceUrl": "https://github.com/Zickles/RadianceExtras",
+  "authors": ["Zickles"]
+}

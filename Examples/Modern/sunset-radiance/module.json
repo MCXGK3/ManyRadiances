@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "sunset-radiance",
+  "displayName": "Sunset Radiance",
+  "version": "0.0.1.0",
+  "assemblyFile": "SUNSET.Rad.dll",
+  "entryType": "SETTINGSUN_RADIANCE.SUNSET_RADIANCE",
+  "sha256": "e723866e1f2ee2e023a7901f423cdda437a537acc8faf9e84ef7c0fc150b1bb9",
+  "role": "fullReplacement",
+  "adapter": "rotaelisRadiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Vasi", "HKMirror"],
+  "loadAfter": [],
+  "modes": [
+    { "id": "normal", "displayName": "Normal", "displayNameZh": "普通" },
+    { "id": "hard", "displayName": "Hard", "displayNameZh": "困难" }
+  ],
+  "preloads": [
+    { "scene": "GG_Workshop", "object": "GG_Statue_Radiance/Spotlight/Glow Response statue_beam/light_beam_particles 3" },
+    { "scene": "GG_Radiance", "object": "Boss Control" },
+    { "scene": "GG_Soul_Master", "object": "Mage Lord" }
+  ],
+  "capabilities": {
+    "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": false,
+    "supportsStacking": false, "needsCachedPreloadsOnReactivate": false,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [],
+    "resetStaticFields": [],
+    "allowedPersistentTypes": ["SETTINGSUN_RADIANCE.SUNSET_RADIANCE"]
+  },
+  "sourceUrl": "https://github.com/Rotaelis/SunSet-Rad",
+  "authors": ["Rotaelis"]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "double-radiance",
+  "displayName": "Double Radiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "DoubleRadiance.dll",
+  "entryType": "DoubleRadiance.DoubleRadiance",
+  "sha256": "1e67b23f6f20eab1383b934bd5dfd14bc263702947fab1f41cafca61efea592a",
+  "role": "addon",
+  "adapter": "doubleRadiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "AttackAddon",
+  "exclusiveGroups": ["absrad.addon"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": [],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": {
+    "nativeUnload": true,
+    "usesDdol": false,
+    "mutatesHeroFsm": false,
+    "supportsStacking": true,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [],
+    "restoreFsmSnapshots": [],
+    "resetStaticFields": []
+  },
+  "sourceUrl": "https://github.com/ygsbzr/HollowKnight.DoubleRadiance",
+  "authors": ["ygsbzr"]
+}

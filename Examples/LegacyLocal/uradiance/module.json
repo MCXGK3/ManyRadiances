@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "uradiance",
+  "displayName": "Uradiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "Uradiance.dll",
+  "entryType": "Uradiance.MainUradiance",
+  "sha256": "8b54845b723525921f22cc24ec72ec50e5f184df6c021cef8d5df86ac38f64a6",
+  "role": "fullReplacement",
+  "adapter": "uradiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel"],
+  "loadAfter": [],
+  "preloads": [
+    { "scene": "GG_Hollow_Knight", "object": "Battle Scene/HK Prime/Slashes" }
+  ],
+  "capabilities": {
+    "nativeUnload": true,
+    "usesDdol": true,
+    "mutatesHeroFsm": false,
+    "supportsStacking": false,
+    "needsCachedPreloadsOnReactivate": true,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [],
+    "resetStaticFields": ["Uradiance.Uradiance::slash_go"]
+  },
+  "sourceUrl": "https://github.com/MCXGK3/HollowKnight-rogue/tree/main/ModBosses/URadiance",
+  "authors": ["MCXGK3"]
+}

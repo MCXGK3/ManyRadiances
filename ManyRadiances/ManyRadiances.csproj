@@ -1,9 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\LocalBuildProperties.props" Condition="Exists('..\LocalBuildProperties.props')" />
   <PropertyGroup>
     <!-- Change this to the path of your modded HK installation -->
-    <HollowKnightRefs>E:\SteamLibrary\steamapps\common\Hollow Knight\hollow_knight_Data\Managed</HollowKnightRefs>
+    <HollowKnightRefs Condition="'$(HollowKnightRefs)' == ''"></HollowKnightRefs>
     <!-- Change this to the path where you want the ready-to-upload exports to be -->
-    <ExportDir>E:/Github_Projects/__Exports/</ExportDir>
+    <ExportDir Condition="'$(ExportDir)' == ''">$(MSBuildProjectDirectory)\..\artifacts</ExportDir>
+    <SatchelPath Condition="'$(SatchelPath)' == ''">$(HollowKnightRefs)\Mods\Satchel\Satchel.dll</SatchelPath>
+    <WavLibPath Condition="'$(WavLibPath)' == ''">$(HollowKnightRefs)\Mods\WavLib\WavLib.dll</WavLibPath>
+    <DeployMod Condition="'$(DeployMod)' == ''">false</DeployMod>
     <!-- Uncomment this to generate a documentation file to be included with the mod -->
     <!--<DocumentationFile>$(OutputPath)/$(AssemblyTitle).xml</DocumentationFile>-->
   </PropertyGroup>
@@ -15,15 +19,29 @@
     <Product>ManyRadiances</Product>
     <Description>A Hollow Knight Mod</Description>
     <Copyright>Copyright ©  2023</Copyright>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <AssemblyVersion>0.5.2.1</AssemblyVersion>
+    <FileVersion>0.5.2.1</FileVersion>
+    <Version>0.5.2.1</Version>
+    <PackageVersion>0.5.2.1</PackageVersion>
+    <InformationalVersion>0.5.2.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
-  <Target Name="CopyMod" AfterTargets="PostBuildEvent">
+  <ItemGroup>
+    <ReleaseModuleManifest Include="..\Examples\LegacyLocal\**\module.json" />
+    <ReleaseModuleManifest Include="..\Examples\Modern\**\module.json" />
+    <ReleaseModuleManifest Include="..\Examples\Modules\**\module.json" />
+  </ItemGroup>
+  <Target Name="ValidateBuildPaths" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(HollowKnightRefs)' == ''" Text="Set HollowKnightRefs in LocalBuildProperties.props (see the example file)." />
+    <Error Condition="!Exists('$(HollowKnightRefs)\Assembly-CSharp.dll')" Text="HollowKnightRefs does not point to a valid Managed directory: $(HollowKnightRefs)" />
+  </Target>
+  <Target Name="CopyMod" AfterTargets="PostBuildEvent" Condition="'$(DeployMod)' == 'true'">
     <RemoveDir Condition="Exists('$(ExportDir)/$(TargetName)/')" Directories="$(ExportDir)/$(TargetName)/" />
     <MakeDir Directories="$(ExportDir)/$(TargetName)/" />
     <MakeDir Directories="$(ExportDir)/$(TargetName)/zip/" />
+    <MakeDir Directories="@(ReleaseModuleManifest->'$(ExportDir)/$(TargetName)/zip/Modules/%(RecursiveDir)')" />
     <MakeDir Condition="!Exists('$(HollowKnightRefs)/Mods/$(TargetName)/')" Directories="$(HollowKnightRefs)/Mods/$(TargetName)/" />
 
     <Copy Condition="'$(DocumentationFile)' != ''" SourceFiles="$(TargetPath);$(TargetDir)/$(TargetName).pdb;$(TargetDir)/$(TargetName).xml" DestinationFolder="$(HollowKnightRefs)/Mods/$(TargetName)/" />
@@ -31,8 +49,10 @@
 
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ExportDir)/$(TargetName)/" />
     
-    <Copy Condition="'$(DocumentationFile)' != ''" SourceFiles="ReadMe.md;$(TargetPath);$(TargetDir)/$(TargetName).pdb;$(TargetDir)/$(TargetName).xml" DestinationFolder="$(ExportDir)/$(TargetName)/zip/" />
-    <Copy Condition="'$(DocumentationFile)' == ''" SourceFiles="ReadMe.md;$(TargetPath);$(TargetDir)/$(TargetName).pdb" DestinationFolder="$(ExportDir)/$(TargetName)/zip/" />
+    <Copy Condition="'$(DocumentationFile)' != ''" SourceFiles="ReadMe.md;THIRD-PARTY-NOTICES.md;$(TargetPath);$(TargetDir)/$(TargetName).pdb;$(TargetDir)/$(TargetName).xml" DestinationFolder="$(ExportDir)/$(TargetName)/zip/" />
+    <Copy Condition="'$(DocumentationFile)' == ''" SourceFiles="ReadMe.md;THIRD-PARTY-NOTICES.md;$(TargetPath);$(TargetDir)/$(TargetName).pdb" DestinationFolder="$(ExportDir)/$(TargetName)/zip/" />
+    <Copy SourceFiles="..\docs\module.schema.json" DestinationFolder="$(ExportDir)/$(TargetName)/zip/" />
+    <Copy SourceFiles="@(ReleaseModuleManifest)" DestinationFiles="@(ReleaseModuleManifest->'$(ExportDir)/$(TargetName)/zip/Modules/%(RecursiveDir)module.json')" />
     
     <ZipDirectory SourceDirectory="$(ExportDir)/$(TargetName)/zip/" DestinationFile="$(ExportDir)/$(TargetName)/$(TargetName).zip" />
     <RemoveDir Directories="$(ExportDir)/$(TargetName)/zip/" />
@@ -51,12 +71,6 @@
     </GetFileHash>
     <WriteLinesToFile File="$(ExportDir)/$(TargetName)/SHA.txt" Lines="$(OutputFileString);@(FilesWithHashes->'%(FileHash)');$(OutputZipString);@(ZipFilesWithHashes->'%(FileHash)')" Overwrite="true" Encoding="UTF-8" />
   </Target>
-  <ItemGroup>
-    <None Remove="Resources\clock.wav" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\clock.wav" />
-  </ItemGroup>
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(HollowKnightRefs)/Assembly-CSharp.dll</HintPath>
@@ -95,7 +109,12 @@
       <HintPath>$(HollowKnightRefs)/PlayMaker.dll</HintPath>
     </Reference>
     <Reference Include="Satchel">
-      <HintPath>C:\Users\shownyoung\Desktop\play\MOD制作\常用前置文件\其他\Satchel.dll</HintPath>
+      <HintPath>$(SatchelPath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="WavLib">
+      <HintPath>$(WavLibPath)</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="System.ComponentModel.Composition">
       <HintPath>$(HollowKnightRefs)/System.ComponentModel.Composition.dll</HintPath>
@@ -335,9 +354,7 @@
   <ItemGroup>
     <None Include=".gitignore" />
     <None Include="ReadMe.md" />
+    <None Include="THIRD-PARTY-NOTICES.md" />
     <None Include="Resources\.gitignore" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="WavLib" Version="1.0.1" />
   </ItemGroup>
 </Project>

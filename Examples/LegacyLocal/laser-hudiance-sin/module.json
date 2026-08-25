@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "laser-hudiance-sin",
+  "displayName": "Laser Hudiance (Sin)",
+  "version": "m.x.1.1",
+  "assemblyFile": "laser.hudiance.dll",
+  "entryType": "ElderFu.ElderFu",
+  "sha256": "2d6ada0b177a49673fbba3df29ced6293e13ffae76653bc531023631c6c763ba",
+  "role": "legacyMutator",
+  "adapter": "nativeToggle",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "LegacyMutator",
+  "exclusiveGroups": ["absrad.legacyMutator"],
+  "conflictsWith": ["nightclub-radiance"],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": {
+    "nativeUnload": true,
+    "usesDdol": false,
+    "mutatesHeroFsm": false,
+    "supportsStacking": true,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": ["ElderFu.Radiance"],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [],
+    "resetStaticFields": []
+  },
+  "sourceUrl": "https://github.com/MCXGK3/ElderFu",
+  "authors": ["MCXGK3"]
+}

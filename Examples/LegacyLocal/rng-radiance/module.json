@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "rng-radiance",
+  "displayName": "RNG Radiance",
+  "version": "1.0.1.4",
+  "assemblyFile": "RNGRadiance.dll",
+  "entryType": "RNGRadiance.RNGRadiance",
+  "sha256": "d9e247ea91a08b55f2c6812842eba4ab2e721063a4c983d753fd65c04d1a9c19",
+  "role": "legacyMutator",
+  "adapter": "rngRadiance",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "LegacyMutator",
+  "exclusiveGroups": ["absrad.legacyMutator"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": {
+    "nativeUnload": true,
+    "usesDdol": false,
+    "mutatesHeroFsm": false,
+    "supportsStacking": true,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": ["any1", "Any1.BeamSweeperClone"],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [],
+    "resetStaticFields": []
+  },
+  "authors": ["xieedechunniunai"]
+}

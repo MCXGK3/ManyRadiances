@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MCXGK3/ManyRadiances/blob/master/docs/module.schema.json",
+  "title": "ManyRadiances module manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "displayName",
+    "version",
+    "assemblyFile",
+    "entryType",
+    "sha256",
+    "role",
+    "adapter",
+    "lifecycle",
+    "activationBoundary"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "displayName": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "assemblyFile": { "type": "string", "pattern": "^[^/\\\\]+\\.dll$" },
+    "entryType": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
+    "role": {
+      "enum": ["fullReplacement", "legacyMutator", "addon"]
+    },
+    "adapter": {
+      "enum": ["nativeToggle", "reflectiveUnload", "sceneScoped", "legacyShim", "restartRequired", "doubleRadiance", "deferredFinder", "omegaRadiance", "uradiance", "auraRadiance", "rngRadiance", "any3Restricted", "rotaelisRadiance", "abskoth", "marmalade", "radianceExtras", "biblicalLasers"]
+    },
+    "lifecycle": { "const": "sceneBoundary" },
+    "activationBoundary": { "const": "GG_Radiance" },
+    "supportLevel": {
+      "enum": ["StableHotSwitch", "Experimental", "RestartRequired"],
+      "default": "Experimental"
+    },
+    "loadPhase": {
+      "enum": ["BaseReplacement", "LegacyMutator", "AttackAddon", "VisualAddon"]
+    },
+    "exclusiveGroups": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "conflictsWith": { "$ref": "#/$defs/moduleIds" },
+    "compatibleWith": { "$ref": "#/$defs/moduleIds" },
+    "requiresMods": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "loadAfter": { "$ref": "#/$defs/moduleIds" },
+    "modes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "displayName"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+          "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "displayNameZh": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      }
+    },
+    "preloads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scene", "object"],
+        "properties": {
+          "scene": { "type": "string", "minLength": 1 },
+          "object": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nativeUnload": { "type": "boolean", "default": false },
+        "usesDdol": { "type": "boolean", "default": false },
+        "mutatesHeroFsm": { "type": "boolean", "default": false },
+        "supportsStacking": { "type": "boolean", "default": false },
+        "needsCachedPreloadsOnReactivate": { "type": "boolean", "default": false },
+        "hasPreloadSceneHooks": { "type": "boolean", "default": false },
+        "supportsBossSequence": { "type": "boolean", "default": false }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "destroyDdolSelectors": { "$ref": "#/$defs/stringArray" },
+        "removeComponentTypes": { "$ref": "#/$defs/stringArray" },
+        "restoreFsmSnapshots": { "$ref": "#/$defs/stringArray" },
+        "restoreInstanceFields": { "$ref": "#/$defs/stringArray" },
+        "resetStaticFields": { "$ref": "#/$defs/stringArray" },
+        "allowedPersistentTypes": { "$ref": "#/$defs/stringArray" }
+      }
+    },
+    "settingsFile": { "type": "string", "pattern": "^[^/\\\\]+\\.json$" },
+    "sourceUrl": { "type": "string", "format": "uri" },
+    "authors": { "$ref": "#/$defs/stringArray" },
+    "warning": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "warningZh": { "type": "string", "minLength": 1, "maxLength": 1024 }
+  },
+  "$defs": {
+    "moduleIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" }
+    },
+    "stringArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

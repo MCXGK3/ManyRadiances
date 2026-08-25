@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "marmalade",
+  "displayName": "Marmalade",
+  "version": "1.0.0.0",
+  "assemblyFile": "Marmalade.dll",
+  "entryType": "Marmalade.Marmalade",
+  "sha256": "ae10f2d2b73083b333e038f837a30860b7137dd35f33ec31aa16e644991acae9",
+  "role": "addon",
+  "adapter": "marmalade",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "AttackAddon",
+  "exclusiveGroups": ["absrad.addon"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Satchel"],
+  "loadAfter": ["abskoth"],
+  "preloads": [
+    { "scene": "Fungus3_40_boss", "object": "Warrior/Ghost Warrior Marmu" }
+  ],
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "needsCachedPreloadsOnReactivate": true, "supportsBossSequence": true },
+  "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": [], "restoreFsmSnapshots": [], "resetStaticFields": ["Marmalade.Marmalade::marmuPrefab"] },
+  "sourceUrl": "https://github.com/TheMathGeek314/Marmalade",
+  "authors": ["TheMathGeek314"],
+  "warning": "Crash risk: each replaced fireball spawn creates a complete Marmu boss with no upstream count cap; high-rate combinations such as Any Radiance 2 can accumulate bosses until the game stalls or crashes.",
+  "warningZh": "崩溃风险：每次被替换的火球生成都会创建一个完整的马尔穆 Boss，原模块没有数量上限；与 Any Radiance 2 等高频模块叠加时可能持续堆积，最终卡死或崩溃。"
+}

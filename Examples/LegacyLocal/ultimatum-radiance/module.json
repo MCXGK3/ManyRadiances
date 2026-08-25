@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "ultimatum-radiance",
+  "displayName": "Ultimatum Radiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "Ultimatum.Radiance.dll",
+  "entryType": "UltimatumRadiance.UltimatumRadiance",
+  "sha256": "8fff51640eae3e81239d8067c1728d4cc0db1136ce6fd02e981f16b3dbefa5f4",
+  "role": "legacyMutator",
+  "adapter": "nativeToggle",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "LegacyMutator",
+  "exclusiveGroups": ["absrad.legacyMutator"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["SFCore"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": { "nativeUnload": true, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "supportsBossSequence": true },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [
+      "UltimatumRadiance.AbsFinder",
+      "UltimatumRadiance.Abs",
+      "UltimatumRadiance.BeamSweeperClone"
+    ],
+    "restoreFsmSnapshots": [],
+    "restoreInstanceFields": [],
+    "resetStaticFields": ["UltimatumRadiance.UltimatumRadiance::Instance"]
+  },
+  "sourceUrl": "https://github.com/EarlyHemisphere/hollowknight-ultimatumradiance",
+  "authors": ["AllisonFleischer", "EarlyHemisphere (1.5 port)"]
+}

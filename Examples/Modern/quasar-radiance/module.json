@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "quasar-radiance",
+  "displayName": "Quasar Radiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "ShatteredQuasar.dll",
+  "entryType": "AnyRadiance.AnyRadiance",
+  "sha256": "5c8aa8a823d889f4ff3a56c2d3f59437d0ca653f9555cf33e14fa4ba7047ed41",
+  "role": "fullReplacement",
+  "adapter": "any3Restricted",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "BaseReplacement",
+  "exclusiveGroups": ["absrad.fullReplacement"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": ["Vasi"],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": true, "supportsStacking": false, "supportsBossSequence": true },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [
+      "AnyRadiance.Radiance.Radiance",
+      "AnyRadiance.Radiance.Knight",
+      "AnyRadiance.RadianceFinder",
+      "AnyRadiance.SceneLoader"
+    ],
+    "restoreFsmSnapshots": [
+      "HeroController::Spell Control::Quake1 Down",
+      "HeroController::Spell Control::Quake2 Down",
+      "HeroController::Spell Control::Q2 Land"
+    ],
+    "restoreInstanceFields": [],
+    "resetStaticFields": [
+      "AnyRadiance.AnyRadiance::<Instance>k__BackingField",
+      "AnyRadiance.ArenaInfo::CurrentLeft",
+      "AnyRadiance.ArenaInfo::CurrentRight",
+      "AnyRadiance.ArenaInfo::CurrentCenterX",
+      "AnyRadiance.ArenaInfo::CurrentWidth",
+      "AnyRadiance.ArenaInfo::CurrentTop",
+      "AnyRadiance.ArenaInfo::CurrentBottom",
+      "AnyRadiance.ArenaInfo::CurrentHeight",
+      "AnyRadiance.Radiance.Radiance::_logic",
+      "AnyRadiance.Radiance.Radiance::<Self>k__BackingField"
+    ]
+  },
+  "sourceUrl": "https://github.com/Talezshadid/Shattered-Quasar-",
+  "authors": ["Talezshadid"]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "iron-head-radiance",
+  "displayName": "Iron Head Radiance",
+  "version": "1.0.0.0",
+  "assemblyFile": "IronHeadRadiance.dll",
+  "entryType": "IronHeadRadiance.IronHeadRadiance",
+  "sha256": "e92e98cb934f2ac198a653f0570d7e9c929be2af9bb2f86ca0c0ca4a69f43731",
+  "role": "legacyMutator",
+  "adapter": "nativeToggle",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "LegacyMutator",
+  "exclusiveGroups": ["absrad.legacyMutator"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": [],
+  "loadAfter": [],
+  "preloads": [],
+  "capabilities": {
+    "nativeUnload": true,
+    "usesDdol": false,
+    "mutatesHeroFsm": false,
+    "supportsStacking": true,
+    "supportsBossSequence": true
+  },
+  "cleanup": {
+    "destroyDdolSelectors": [],
+    "removeComponentTypes": [],
+    "restoreFsmSnapshots": [],
+    "resetStaticFields": []
+  },
+  "sourceUrl": "https://discord.com/channels/1057517144474144888/1074058236979843114",
+  "authors": ["Lordette"]
+}

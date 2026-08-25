@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "biblically-accurate-lasers",
+  "displayName": "Biblically Accurate Lasers",
+  "version": "1.1.0.0",
+  "assemblyFile": "BiblicallyAccurateLasers.dll",
+  "entryType": "BiblicallyAccurateLasers.BiblicallyAccurateLasers",
+  "sha256": "ddcc0262cd2a331ba9df6bebbad3f6f200301209130ef6993f3eef8d797e7ef1",
+  "role": "addon",
+  "adapter": "biblicalLasers",
+  "lifecycle": "sceneBoundary",
+  "activationBoundary": "GG_Radiance",
+  "supportLevel": "Experimental",
+  "loadPhase": "AttackAddon",
+  "exclusiveGroups": ["absrad.addon"],
+  "conflictsWith": [],
+  "compatibleWith": [],
+  "requiresMods": [],
+  "loadAfter": ["radiance-extras"],
+  "preloads": [
+    { "scene": "GG_Radiance", "object": "Boss Control/Absolute Radiance/Eye Beam Glow" }
+  ],
+  "capabilities": { "nativeUnload": false, "usesDdol": false, "mutatesHeroFsm": false, "supportsStacking": true, "needsCachedPreloadsOnReactivate": true, "supportsBossSequence": true },
+  "cleanup": { "destroyDdolSelectors": [], "removeComponentTypes": ["BiblicallyAccurateLasers.RadianceLaserControl", "BiblicallyAccurateLasers.LaserEye", "BiblicallyAccurateLasers.Spin"], "restoreFsmSnapshots": [], "resetStaticFields": [] },
+  "sourceUrl": "https://github.com/thegodfriend/BiblicallyAccurateLasers",
+  "authors": ["thegodfriend"]
+}
