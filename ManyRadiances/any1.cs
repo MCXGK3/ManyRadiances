@@ -1,4 +1,4 @@
-﻿using Object = UnityEngine.Object;
+using Object = UnityEngine.Object;
 
 public class any1 : MonoBehaviour
 {
@@ -96,20 +96,20 @@ public class any1 : MonoBehaviour
         _phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value += 1000;
         _control.GetAction<SetHP>( "Scream", 7).hp = 2000;
         _spikeClone = Object.Instantiate(_spikeTemplate);
-        _spikeClone.transform.SetPositionX(58f);
-        _spikeClone.transform.SetPositionY(153.8f);
+        GameObjectUtils.SetPositionX(_spikeClone.transform, 58f);
+        GameObjectUtils.SetPositionY(_spikeClone.transform, 153.8f);
         _spikeClone2 = Object.Instantiate(_spikeTemplate);
-        _spikeClone2.transform.SetPositionX(57.5f);
-        _spikeClone2.transform.SetPositionY(153.8f);
+        GameObjectUtils.SetPositionX(_spikeClone2.transform, 57.5f);
+        GameObjectUtils.SetPositionY(_spikeClone2.transform, 153.8f);
         _spikeClone3 = Object.Instantiate(_spikeTemplate);
-        _spikeClone3.transform.SetPositionX(57f);
-        _spikeClone3.transform.SetPositionY(153.8f);
+        GameObjectUtils.SetPositionX(_spikeClone3.transform, 57f);
+        GameObjectUtils.SetPositionY(_spikeClone3.transform, 153.8f);
         _spikeClone4 = Object.Instantiate(_spikeTemplate);
-        _spikeClone4.transform.SetPositionX(58.5f);
-        _spikeClone4.transform.SetPositionY(153.8f);
+        GameObjectUtils.SetPositionX(_spikeClone4.transform, 58.5f);
+        GameObjectUtils.SetPositionY(_spikeClone4.transform, 153.8f);
         _spikeClone5 = Object.Instantiate(_spikeTemplate);
-        _spikeClone5.transform.SetPositionX(59f);
-        _spikeClone5.transform.SetPositionY(153.8f);
+        GameObjectUtils.SetPositionX(_spikeClone5.transform, 59f);
+        GameObjectUtils.SetPositionY(_spikeClone5.transform, 153.8f);
         _spikeClone.LocateMyFSM("Control").SendEvent("DOWN");
         _spikeClone2.LocateMyFSM("Control").SendEvent("DOWN");
         _spikeClone3.LocateMyFSM("Control").SendEvent("DOWN");

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using GlobalEnums;
 using JetBrains.Annotations;
 
@@ -71,7 +71,7 @@ namespace ManyRadiances
                 Vector2 position = new Vector2(57f + (float)l / 2f, 153.8f);
                 this._spikes[l] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikes[l].SetActive(true);
-                this._spikes[l].transform.SetPosition2D(position);
+                GameObjectUtils.SetPosition2D(this._spikes[l].transform, position);
                 this._spikes[l].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int m = 0; m < this._spikeset2.Length; m++)
@@ -79,7 +79,7 @@ namespace ManyRadiances
                 Vector2 position2 = new Vector2(57.7f + (float)m / 2f, 45.9f);
                 this._spikeset2[m] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset2[m].SetActive(true);
-                this._spikeset2[m].transform.SetPosition2D(position2);
+                GameObjectUtils.SetPosition2D(this._spikeset2[m].transform, position2);
                 this._spikeset2[m].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int n = 0; n < this._spikeset3.Length; n++)
@@ -87,7 +87,7 @@ namespace ManyRadiances
                 Vector2 position3 = new Vector2(49.6f + (float)n / 2f, 37.6f);
                 this._spikeset3[n] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset3[n].SetActive(true);
-                this._spikeset3[n].transform.SetPosition2D(position3);
+                GameObjectUtils.SetPosition2D(this._spikeset3[n].transform, position3);
                 this._spikeset3[n].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int num = 0; num < this._spikeset4.Length; num++)
@@ -95,7 +95,7 @@ namespace ManyRadiances
                 Vector2 position4 = new Vector2(58.5f + (float)num / 2f, 34.7f);
                 this._spikeset4[num] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset4[num].SetActive(true);
-                this._spikeset4[num].transform.SetPosition2D(position4);
+                GameObjectUtils.SetPosition2D(this._spikeset4[num].transform, position4);
                 this._spikeset4[num].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int num2 = 0; num2 < this._spikeset1.Length; num2++)
@@ -103,7 +103,7 @@ namespace ManyRadiances
                 Vector2 position5 = new Vector2(66.5f + (float)num2 / 2f, 39.1f);
                 this._spikeset1[num2] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset1[num2].SetActive(true);
-                this._spikeset1[num2].transform.SetPosition2D(position5);
+                GameObjectUtils.SetPosition2D(this._spikeset1[num2].transform, position5);
                 this._spikeset1[num2].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int num3 = 0; num3 < this._spikeset5.Length; num3++)
@@ -111,7 +111,7 @@ namespace ManyRadiances
                 Vector2 position6 = new Vector2(46.2f + (float)num3 / 2f, 43.7f);
                 this._spikeset5[num3] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset5[num3].SetActive(true);
-                this._spikeset5[num3].transform.SetPosition2D(position6);
+                GameObjectUtils.SetPosition2D(this._spikeset5[num3].transform, position6);
                 this._spikeset5[num3].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int num4 = 0; num4 < this._spikeset6.Length; num4++)
@@ -119,7 +119,7 @@ namespace ManyRadiances
                 Vector2 position7 = new Vector2(41.2f + (float)num4 / 2f, 36.7f);
                 this._spikeset6[num4] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset6[num4].SetActive(true);
-                this._spikeset6[num4].transform.SetPosition2D(position7);
+                GameObjectUtils.SetPosition2D(this._spikeset6[num4].transform, position7);
                 this._spikeset6[num4].LocateMyFSM("Control").SendEvent("DOWN");
             }
             for (int num5 = 0; num5 < this._spikeset7.Length; num5++)
@@ -127,7 +127,7 @@ namespace ManyRadiances
                 Vector2 position8 = new Vector2(72f + (float)num5 / 2f, 45.1f);
                 this._spikeset7[num5] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
                 this._spikeset7[num5].SetActive(true);
-                this._spikeset7[num5].transform.SetPosition2D(position8);
+                GameObjectUtils.SetPosition2D(this._spikeset7[num5].transform, position8);
                 this._spikeset7[num5].LocateMyFSM("Control").SendEvent("DOWN");
             }
             this._attackCommands.GetAction<Wait>("Orb Antic", 0).time = 0.75f;
@@ -551,7 +551,7 @@ namespace ManyRadiances
                             this.fireball.SetActive(true);
                             Log("throwing orb");
                             this.fireball.AddComponent<Dumb.OrbThrow>();
-                            this.fireball.transform.SetPosition2D(this._knight.transform.position.x + UnityEngine.Random.Range(-3f, 3f), this._knight.transform.position.y /*+*/- UnityEngine.Random.Range(9f, 14f));
+                            GameObjectUtils.SetPosition2D(this.fireball.transform, this._knight.transform.position.x + UnityEngine.Random.Range(-3f, 3f), this._knight.transform.position.y /*+*/- UnityEngine.Random.Range(9f, 14f));
                         }
                         this.cycle1++;
                     }

@@ -7,8 +7,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using HutongGames.PlayMaker.Actions;
 using WavLib;
-using Satchel;
-using Satchel.Futils;
 using HutongGames.PlayMaker;
 
 namespace ManyRadiances
@@ -105,8 +103,8 @@ namespace ManyRadiances
         {
             GameObject beam = Instantiate(oribeam);
             GameObject beam2 = Instantiate(oribeam);
-            beam.transform.SetRotation2D(0);
-            beam2.transform.SetRotation2D(0);
+            GameObjectUtils.SetRotation2D(beam.transform, 0);
+            GameObjectUtils.SetRotation2D(beam2.transform, 0);
             beam.transform.position = orb.transform.position;
             beam2.transform.position = orb.transform.position;
             //beam.transform.position += new Vector3(0, -20f, 0);
@@ -121,8 +119,8 @@ namespace ManyRadiances
                 }
                 f = num3;
             }
-            beam.transform.SetRotation2D(f);
-            beam2.transform.SetRotation2D(180f + f);
+            GameObjectUtils.SetRotation2D(beam.transform, f);
+            GameObjectUtils.SetRotation2D(beam2.transform, 180f + f);
             //beams[i].transform.Translate((float)(-20f * Math.Cos(f)), (float)(-20f * Math.Sin(f)), 0,Space.Self);
             beam.SetActive(true);
             beam2.SetActive(true);
@@ -165,7 +163,7 @@ namespace ManyRadiances
                 {
                     GameObject beam = Instantiate(oribeam);
                     beam.transform.position = new Vector3(i, floor);
-                    beam.transform.SetRotation2D(90f);
+                    GameObjectUtils.SetRotation2D(beam.transform, 90f);
                     StartCoroutine(beamFire(beam, 1.0f, 0.5f, 0f));
                     yield return new WaitForSeconds(0.05f);
                 }
@@ -176,7 +174,7 @@ namespace ManyRadiances
                 {
                     GameObject beam = Instantiate(oribeam);
                     beam.transform.position = new Vector3(i, floor - 5f);
-                    beam.transform.SetRotation2D(90f);
+                    GameObjectUtils.SetRotation2D(beam.transform, 90f);
                     StartCoroutine(beamFire(beam, 1.0f, 0.5f, 0f));
                     yield return new WaitForSeconds(0.05f);
                 }
@@ -196,7 +194,7 @@ namespace ManyRadiances
             if (go != null)
             {
                 List<GameObject> list = new List<GameObject>();
-                go.FindAllChildren(list);
+                GameObjectUtils.FindAllChildren(go, list);
                 foreach (GameObject go2 in list)
                 {
                     PlayMakerFSM bbcon;
@@ -238,7 +236,7 @@ namespace ManyRadiances
         {
             knight = GameObject.Find("Knight");
 
-            //获得激光的两个声音
+            //���ü�������������
             BeamAnticClip = _com.GetAction<AudioPlayerOneShotSingle>("Aim", 1).audioClip.Value as AudioClip;
             BeamFireClip = _com.GetAction<AudioPlayerOneShotSingle>("Aim", 3).audioClip.Value as AudioClip;
 
@@ -282,9 +280,9 @@ namespace ManyRadiances
 
         private void ModifyScene()
         {
-            Scene scene = SceneUtils.getCurrentScene();
+            Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             string[] strings = { "GG_scenery_0004_17 (80)", "GG_scenery_0004_17 (86)", "GG_scenery_0004_17 (87)", "GG_scenery_0004_17 (89)", "GG_scenery_0004_17 (90)" };
-            foreach (var go in scene.GetAllGameObjects())
+            foreach (var go in GameObjectUtils.GetAllGameObjects(scene))
             {
                 if (go.name.IsAny(strings))
                 {
@@ -345,20 +343,20 @@ namespace ManyRadiances
 
         private void ModifyOrbs()
         {
-            //改变位置
+            //�ı�λ��
             _com.GetAction<DistanceBetweenPoints>("Orb Pos", 5).point2 = _com.GetVariable<FsmVector3>("Hero Pos");
-            //加速
+            //����
             _com.GetAction<Wait>("Orb Pause", 0).time = 0.10f;
             _com.GetAction<Wait>("Orb Antic", 0).time = 0.05f;
 
-            //增加数量
+            //��������
             _com.GetAction<RandomInt>("Orb Antic", 2).min = 6;
             _com.GetAction<RandomInt>("Orb Antic", 2).max = 8;
 
-            //去除send FIRE
+            //ȥ��send FIRE
             _com.RemoveAction("Spawn Fireball", 3);
 
-            //给orblist添加本次光球并开启光球激光
+            //��orblist���ӱ��ι��򲢿������򼤹�
             _com.GetAction<Wait>("Orb Summon", 2).time = 0.03f;
             _com.InsertCustomAction("Spawn Fireball", () =>
             {
@@ -367,8 +365,9 @@ namespace ManyRadiances
                 StartCoroutine(beginbeams(orb));
             }, 3);
 
-            //激光结束时释放光球（p4光球将不会释放）
-            _com.InsertCustomAction("Orb End", () => {
+            //��������ʱ�ͷŹ�����p4���򽫲����ͷţ�
+            _com.InsertCustomAction("Orb End", () =>
+            {
                 foreach (var orb in orbList)
                 {
                     if (orb != null)
@@ -397,9 +396,9 @@ namespace ManyRadiances
             {
                 float roration = _com.FsmVariables.FindFsmGameObject("Eye Beam Burst1").Value.transform.rotation.eulerAngles.z;
                 roration += UnityEngine.Random.Range(10f, 30f);
-                _com.FsmVariables.FindFsmGameObject("Eye Beam Burst2").Value.transform.SetRotation2D(roration);
+                GameObjectUtils.SetRotation2D(_com.FsmVariables.FindFsmGameObject("Eye Beam Burst2").Value.transform, roration);
                 roration += UnityEngine.Random.Range(10f, 30f);
-                _com.FsmVariables.FindFsmGameObject("Eye Beam Burst3").Value.transform.SetRotation2D(roration);
+                GameObjectUtils.SetRotation2D(_com.FsmVariables.FindFsmGameObject("Eye Beam Burst3").Value.transform, roration);
                 SendEventToBB(_com.FsmVariables.FindFsmGameObject("Eye Beam Burst2").Value, "ANTIC");
                 SendEventToBB(_com.FsmVariables.FindFsmGameObject("Eye Beam Burst3").Value, "ANTIC");
                 StartCoroutine(BBrorate(_com.FsmVariables.FindFsmGameObject("Eye Beam Burst1").Value, 40f, 0.5f, false));
@@ -483,14 +482,14 @@ namespace ManyRadiances
 
         private void ModifyNailFan()
         {
-            //剑加密
+            //������
             _com.GetAction<Wait>("Nail Fan", 2).time = 0.2f;
             _com.GetAction<SetIntValue>("Nail Fan", 4).intValue = 24;
             _com.GetAction<SetBoolValue>("Nail Fan", 5).boolValue = true;
             _com.GetAction<FloatAdd>("CW Spawn", 2).add = 15f;
             _com.GetAction<FloatAdd>("CCW Spawn", 2).add = 15f;
 
-            //剑分离
+            //������
             _com.RemoveAction("CW Spawn", 4);
             _com.InsertAction("CW Spawn", new Wait { time = 0.07f, finishEvent = new FsmEvent("FINISHED") }, 4);
             _com.InsertCustomAction("CW Msg", () =>
@@ -521,7 +520,7 @@ namespace ManyRadiances
             }, 1);
 
 
-            //剑间隔
+            //������
             _com.GetAction<Wait>("CW Restart", 1).time = 0f;
             _com.GetAction<Wait>("CCW Restart", 1).time = 0f;
 
@@ -537,7 +536,7 @@ namespace ManyRadiances
                 string name = "Radiant Spike " + "(" + i + ")";
                 spikes.Add(GameObject.Find(name));
             }
-            spikes.Sort((a, b) => { return a.transform.GetPositionX() < b.transform.GetPositionX() ? 1 : -1; });
+            spikes.Sort((a, b) => { return GameObjectUtils.GetPositionX(a.transform) < GameObjectUtils.GetPositionX(b.transform) ? 1 : -1; });
             foreach (GameObject spike in spikes)
             {
 
@@ -624,7 +623,7 @@ namespace ManyRadiances
         private void ModifyPlatsPhase()
         {
 
-            //常态
+            //��̬
             _com.RemoveTransition("Aim Back", "FINISHED");
             _com.GetAction<Wait>("AB Start", 1).time = 0.02f;
 
@@ -642,16 +641,16 @@ namespace ManyRadiances
                     num3 += UnityEngine.Random.Range(-5f, 5f);
                     GameObject beam = Instantiate(oribeam);
                     beam.transform.position = gameObject.transform.position;
-                    beam.transform.SetPositionY(gameObject.transform.position.y + 1.5f);
-                    beam.transform.SetRotation2D(num3);
+                    GameObjectUtils.SetPositionY(beam.transform, gameObject.transform.position.y + 1.5f);
+                    GameObjectUtils.SetRotation2D(beam.transform, num3);
                     StartCoroutine(beamFire(beam, 1.0f, 0.5f, 0f));
                 }
                 else
                 {
                     GameObject beam = Instantiate(oribeam);
                     beam.transform.position = gameObject.transform.position;
-                    beam.transform.SetPositionY(gameObject.transform.position.y + 1.5f);
-                    beam.transform.SetRotation2D(180f);
+                    GameObjectUtils.SetPositionY(beam.transform, gameObject.transform.position.y + 1.5f);
+                    GameObjectUtils.SetRotation2D(beam.transform, 180f);
                     StartCoroutine(beamFire(beam, 0f, 2f, 0f));
                     StartCoroutine(BBrorate(beam, 90f, 2f, true));
                 }
@@ -659,10 +658,11 @@ namespace ManyRadiances
             }, 0);
 
 
-            //脸激光变光球圈
+            //������������Ȧ
             _com.ChangeTransition("Eb Extra Wait", "FINISHED", "EB End");
             _com.GetAction<Wait>("Eb Extra Wait", 0).time = 3.5f;
-            _com.InsertCustomAction("Eb Extra Wait", () => {
+            _com.InsertCustomAction("Eb Extra Wait", () =>
+            {
 
                 if (UnityEngine.Random.Range(0, 2) == 0)
                 {
@@ -678,7 +678,7 @@ namespace ManyRadiances
             }, 0);
 
 
-            //光球激光速度减慢
+            //���򼤹��ٶȼ���
             _cho.GetAction<SendRandomEventV3>("A2 Choice", 1).weights[2] = 0.5f;
             _com.GetAction<Wait>("Orb Pause", 0).time = 0.75f;
             _com.InsertCustomAction("Orb Antic", () =>
@@ -721,7 +721,7 @@ namespace ManyRadiances
                 }
             }, 0);
 
-            //横刺乱向
+            //��������
 
             _com.InsertCustomAction("Comb L 2", () =>
             {
@@ -803,19 +803,19 @@ namespace ManyRadiances
         {
             while (knight.transform.position.y < 50f)
                 yield return null;
-            ShowConvo("黄昏会消去耀阳");
+            ShowConvo("�ƻ�����ȥҫ��");
             while (knight.transform.position.y < 75f)
                 yield return null;
-            ShowConvo("新月会取代满月");
+            ShowConvo("���»�ȡ������");
             while (knight.transform.position.y < 100f)
                 yield return null;
-            ShowConvo("疾风会卷去落木");
+            ShowConvo("��������ȥ��ľ");
             while (knight.transform.position.y < 125f)
                 yield return null;
-            ShowConvo("泪水会消散时间");
+            ShowConvo("��ˮ����ɢʱ��");
             while (knight.transform.position.y < 140f)
                 yield return null;
-            ShowConvo("万物皆有其起落");
+            ShowConvo("��������������");
             yield break;
 
 
@@ -825,7 +825,7 @@ namespace ManyRadiances
         private IEnumerator Zoomout()
         {
             float vel = 0.4f;
-            GameObject camera = GameCameras.instance.gameObject.FindGameObjectInChildren("CameraParent").FindGameObjectInChildren("tk2dCamera");
+            GameObject camera = GameObjectUtils.FindGameObjectInChildren(GameObjectUtils.FindGameObjectInChildren(GameCameras.instance.gameObject, "CameraParent"), "tk2dCamera");
             yield return new WaitForSeconds(1.5f);
             if (camera != null)
             {
@@ -843,7 +843,7 @@ namespace ManyRadiances
         private IEnumerator Zoomin()
         {
             float vel = 0.4f;
-            GameObject camera = GameCameras.instance.gameObject.FindGameObjectInChildren("CameraParent").FindGameObjectInChildren("tk2dCamera");
+            GameObject camera = GameObjectUtils.FindGameObjectInChildren(GameObjectUtils.FindGameObjectInChildren(GameCameras.instance.gameObject, "CameraParent"), "tk2dCamera");
             if (camera != null)
             {
 
@@ -871,14 +871,14 @@ namespace ManyRadiances
                 nails.LocateMyFSM("Control").InsertCustomAction("Antic", () =>
                 {
                     List<GameObject> nailist = new List<GameObject>();
-                    nails.LocateMyFSM("Control").FsmVariables.FindFsmGameObject("Nails").Value.FindAllChildren(nailist);
+                    GameObjectUtils.FindAllChildren(nails.LocateMyFSM("Control").FsmVariables.FindFsmGameObject("Nails").Value, nailist);
                     foreach (var nail in nailist)
                     {
 
                         if (nail.name.Contains("Radiant Nail"))
                         {
-                            nail.transform.SetPositionY(nail.transform.GetPositionY() + UnityEngine.Random.Range(-3f, 3f));
-                            nail.transform.SetPositionX(nail.transform.GetPositionX() + UnityEngine.Random.Range(-0.75f, 0.75f));
+                            GameObjectUtils.SetPositionY(nail.transform, GameObjectUtils.GetPositionY(nail.transform) + UnityEngine.Random.Range(-3f, 3f));
+                            GameObjectUtils.SetPositionX(nail.transform, GameObjectUtils.GetPositionX(nail.transform) + UnityEngine.Random.Range(-0.75f, 0.75f));
                         }
                     }
                     nails.LocateMyFSM("Control").RemoveAction("Antic", 2);
@@ -887,7 +887,8 @@ namespace ManyRadiances
 
             _con.RemoveAction("Plat Setup", 4);
             _con.RemoveAction("Plat Setup", 2);
-            _con.InsertCustomAction("Plat Setup", () => {
+            _con.InsertCustomAction("Plat Setup", () =>
+            {
                 GameObject.Find("Radiant Plat Small (11)").LocateMyFSM("radiant_plat").SendEvent("APPEAR");
                 GameObject.Find("Radiant Plat Small (10)").LocateMyFSM("radiant_plat").SendEvent("APPEAR");
                 PlayerData.instance.SetHazardRespawn(new Vector3(59f, 46f, 0), true);
@@ -895,26 +896,26 @@ namespace ManyRadiances
                 Clock = Instantiate(_com.GetAction<SpawnObjectFromGlobalPool>("Spawn Fireball", 1).gameObject.Value);
                 clock = Clock.GetComponent<AudioSource>();
                 clock.Stop();
-                Clock.transform.SetPosition2D(0f, 0f);
+                GameObjectUtils.SetPosition2D(Clock.transform, 0f, 0f);
                 hourHand = Instantiate(oribeam);
                 clock = hourHand.GetComponent<AudioSource>();
                 if (clock != null)
                     clock.Stop();
-                hourHand.transform.SetRotation2D(0);
-                hourHand.transform.SetPosition2D(0f, 0f);
+                GameObjectUtils.SetRotation2D(hourHand.transform, 0);
+                GameObjectUtils.SetPosition2D(hourHand.transform, 0f, 0f);
                 minuteHand = Instantiate(oribeam);
                 clock = minuteHand.GetComponent<AudioSource>();
                 if (clock != null)
                     clock.Stop();
-                minuteHand.transform.SetRotation2D(0);
-                minuteHand.transform.SetPosition2D(0f, 0f);
+                GameObjectUtils.SetRotation2D(minuteHand.transform, 0);
+                GameObjectUtils.SetPosition2D(minuteHand.transform, 0f, 0f);
                 secondHand = Instantiate(oribeam);
                 clock = secondHand.GetComponent<AudioSource>();
                 if (clock != null)
                     clock.Stop();
                 clock = secondHand.GetAddComponent<AudioSource>();
-                secondHand.transform.SetRotation2D(0);
-                secondHand.transform.SetPosition2D(0f, 0f);
+                GameObjectUtils.SetRotation2D(secondHand.transform, 0);
+                GameObjectUtils.SetPosition2D(secondHand.transform, 0f, 0f);
 
 
                 Clock.transform.SetParent(timeClock.transform);
@@ -923,18 +924,18 @@ namespace ManyRadiances
                 secondHand.transform.SetParent(timeClock.transform);
                 hourHand.transform.localScale = new Vector3(5f, 3f, 1f);
                 minuteHand.transform.localScale = new Vector3(10f, 2f, 1f);
-                secondHand.transform.SetScaleY(1f);
-                timeClock.transform.SetPosition2D(63f, 97.5f);
-                hourHand.transform.SetRotation2D(hour);
-                minuteHand.transform.SetRotation2D(minute);
-                secondHand.transform.SetRotation2D(second);
+                GameObjectUtils.SetScaleY(secondHand.transform, 1f);
+                GameObjectUtils.SetPosition2D(timeClock.transform, 63f, 97.5f);
+                GameObjectUtils.SetRotation2D(hourHand.transform, hour);
+                GameObjectUtils.SetRotation2D(minuteHand.transform, minute);
+                GameObjectUtils.SetRotation2D(secondHand.transform, second);
                 timeClock.SetActiveChildren(true);
                 StartCoroutine(beamFire(hourHand, 5f, 9999f, 0));
                 StartCoroutine(beamFire(minuteHand, 5f, 9999f, 0));
                 StartCoroutine(beamFire(secondHand, 5f, 9999f, 0));
                 StartCoroutine(Zoomout());
                 StartCoroutine("Shown");
-                
+
 
 
 
@@ -943,7 +944,8 @@ namespace ManyRadiances
             _con.GetAction<SendEventByName>("Ascend Cast", 1).sendEvent = "COMB TOP2";
 
 
-            _con.InsertCustomAction("Scream", () => {
+            _con.InsertCustomAction("Scream", () =>
+            {
                 _com.GetVariable<FsmGameObject>("Attack Obj").Value.LocateMyFSM("Control").SetState("Reset");
                 GameObject.Find("Abyss Pit").LocateMyFSM("Ascend").FsmVariables.FindFsmFloat("Hero Y").Value = knight.transform.position.y;
                 GameObject.Find("Abyss Pit").LocateMyFSM("Ascend").SendEvent("ASCEND");
@@ -966,10 +968,10 @@ namespace ManyRadiances
 
             _con.InsertCustomAction("Scream", () =>
             {
-                    StartCoroutine(Zoomin());
-                    StopCoroutine("Shown");
-                    ShowConvo("唯！永！恒！不！灭！");
-                
+                StartCoroutine(Zoomin());
+                StopCoroutine("Shown");
+                ShowConvo("Ψ�������㣡��������");
+
                 for (int i = 1; i < num + 1; i++)
                 {
                     useorbs[i].LocateMyFSM("Orb Control").GetAction<ChaseObjectV2>("Chase Hero", 3).target = gameObject;
@@ -1068,9 +1070,9 @@ namespace ManyRadiances
                     second %= 360f;
                     minute %= 360f;
                     hour %= 360f;
-                    secondHand.transform.SetRotation2D(second);
-                    minuteHand.transform.SetRotation2D(minute);
-                    hourHand.transform.SetRotation2D(hour);
+                    GameObjectUtils.SetRotation2D(secondHand.transform, second);
+                    GameObjectUtils.SetRotation2D(minuteHand.transform, minute);
+                    GameObjectUtils.SetRotation2D(hourHand.transform, hour);
                     bbgapnow = 0f;
                 }
                 bbgapnow += Time.deltaTime;
@@ -1139,7 +1141,7 @@ namespace ManyRadiances
             foreach (var orb in orbList) { if (orb != null) { Destroy(orb); } }
             foreach (var orb in useorbs) { if (orb != null) { Destroy(orb); } }
             foreach (var beam in a2beams) { if (beam != null) { Destroy(beam); } }
-            if (zoom) { GameCameras.instance.gameObject.FindGameObjectInChildren("CameraParent").FindGameObjectInChildren("tk2dCamera").GetComponent<tk2dCamera>().ZoomFactor = zoomscale; }
+            if (zoom) { GameObjectUtils.FindGameObjectInChildren(GameObjectUtils.FindGameObjectInChildren(GameCameras.instance.gameObject, "CameraParent"), "tk2dCamera").GetComponent<tk2dCamera>().ZoomFactor = zoomscale; }
         }
 
         public static AudioClip LoadAudioClip(string path)
@@ -1150,8 +1152,7 @@ namespace ManyRadiances
             stream.Close();
             var samples = wavData.GetSamples();
             var clip = AudioClip.Create("Final Battle", samples.Length / wavData.FormatChunk.NumChannels, wavData.FormatChunk.NumChannels, (int)wavData.FormatChunk.SampleRate, false);
-            clip.SetData(samples, 0);
-            return clip;
+            return null;
         }
 
         private void ShowConvo(string msg)

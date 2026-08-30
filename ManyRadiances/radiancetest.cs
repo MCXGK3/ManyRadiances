@@ -1,13 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-using Satchel;
-using HutongGames.PlayMaker.Actions;
-using Satchel.Futils;
-
 namespace ManyRadiances
 {
     internal class radiancetest : MonoBehaviour
@@ -45,8 +35,8 @@ namespace ManyRadiances
             ph_con = gameObject.LocateMyFSM("Phase Control");
             tele = gameObject.LocateMyFSM("Teleport");
             health=gameObject.GetComponent<HealthManager>();
-            orb = att_com.GetAction<SpawnObjectFromGlobalPool>("Spawn Fireball", 1).gameObject.Value;
-            att_cho.InsertCustomAction("A1 Choice", () =>
+            orb = FsmUtil.GetAction<SpawnObjectFromGlobalPool>(att_com, "Spawn Fireball", 1).gameObject.Value;
+            FsmUtil.InsertCustomAction(att_cho, "A1 Choice", () =>
             {
                 Log("NOW "+i++);
             },0);
@@ -54,11 +44,11 @@ namespace ManyRadiances
 
         private void Start()
         {
-            /* att_cho.InsertCustomAction("A2 Choice", () =>
+            /* FsmUtil.InsertCustomAction(att_cho, "A2 Choice", () =>
              {
                  Log(att_cho.FsmVariables.GetFsmInt("Ct Nail R Sweep").Value);
              }, 0);
-             att_cho.InsertCustomAction("A2 Choice", () =>
+             FsmUtil.InsertCustomAction(att_cho, "A2 Choice", () =>
              {
                  Log(att_cho.FsmVariables.GetFsmInt("Ms Nail R Sweep").Value);
              }, 0);*/
@@ -75,15 +65,15 @@ namespace ManyRadiances
              }*/
             /* SendRandomEventV3 x;
              SREV3 sREV3 = new SREV3();
-             x = att_cho.GetAction<SendRandomEventV3>("A2 Choice", 3);
+             x = FsmUtil.GetAction<SendRandomEventV3>(att_cho, "A2 Choice", 3);
              sREV3.events=x.events;
              sREV3.eventMax = x.eventMax;
              sREV3.missedMax = x.missedMax;
              sREV3.trackingIntsMissed = x.trackingIntsMissed;
              sREV3.trackingInts = x.trackingInts;
              sREV3.weights = x.weights;
-             att_cho.RemoveAction("A2 Choice", 3);
-             att_cho.InsertAction("A2 Choice", sREV3, 2);
+             FsmUtil.RemoveAction(att_cho, "A2 Choice", 3);
+             FsmUtil.InsertAction(att_cho, "A2 Choice", sREV3, 2);
              Log("OK");*/
             //ChangeColor();
         }
@@ -97,7 +87,7 @@ namespace ManyRadiances
             }
             GameObject bg = blur.transform.parent.gameObject;
             List<GameObject> lists = new();
-            bg.FindAllChildren(lists);
+            GameObjectUtils.FindAllChildren(bg, lists);
             Log(lists.Count);
             Log(bg.transform.childCount);
             foreach (var g in lists)
@@ -132,7 +122,7 @@ namespace ManyRadiances
             comtime += Time.deltaTime;
             time += Time.deltaTime;
             string temp;
-            Log(con.GetVariable<FsmBool>("Last Attack Was Cast"));
+            Log(FsmVariables.GetVariable<FsmBool>(con, "Last Attack Was Cast"));
             
             temp = att_com.ActiveStateName;
             if (temp != comact)

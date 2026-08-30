@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace ManyRadiances;
 // Token: 0x02000002 RID: 2
@@ -35,7 +35,7 @@ public class anyprime : MonoBehaviour
         bool flag = hazardType == 2 && gameObject != null;
         if (flag)
         {
-            bool flag2 = gameObject.transform.GetPositionY() > 150f && GameObject.Find("Knight").transform.GetPositionY() > 60f;
+            bool flag2 = GameObjectUtils.GetPositionY(gameObject.transform) > 150f && GameObjectUtils.GetPositionY(GameObject.Find("Knight").transform) > 60f;
             if (flag2)
             {
                 GameObject.Find("Radiant Plat Small (11)").LocateMyFSM("radiant_plat").SendEvent("APPEAR");
@@ -196,7 +196,7 @@ public class anyprime : MonoBehaviour
             Vector2 position = new Vector2(66.5f + (float)i / 2f, 39.1f);
             this._spikeset1[i] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
             this._spikeset1[i].SetActive(true);
-            this._spikeset1[i].transform.SetPosition2D(position);
+            GameObjectUtils.SetPosition2D(this._spikeset1[i].transform, position);
             this._spikeset1[i].GetComponent<DamageHero>().damageDealt = 2;
             this._spikeset1[i].LocateMyFSM("Control").SendEvent("DOWN");
         }
@@ -205,7 +205,7 @@ public class anyprime : MonoBehaviour
             Vector2 position2 = new Vector2(57.7f + (float)j / 2f, 45.9f);
             this._spikeset2[j] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
             this._spikeset2[j].SetActive(true);
-            this._spikeset2[j].transform.SetPosition2D(position2);
+            GameObjectUtils.SetPosition2D(this._spikeset2[j].transform, position2);
             this._spikeset2[j].GetComponent<DamageHero>().damageDealt = 2;
             this._spikeset2[j].LocateMyFSM("Control").SendEvent("DOWN");
         }
@@ -214,7 +214,7 @@ public class anyprime : MonoBehaviour
             Vector2 position3 = new Vector2(49.6f + (float)k / 2f, 37.6f);
             this._spikeset3[k] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
             this._spikeset3[k].SetActive(true);
-            this._spikeset3[k].transform.SetPosition2D(position3);
+            GameObjectUtils.SetPosition2D(this._spikeset3[k].transform, position3);
             this._spikeset3[k].GetComponent<DamageHero>().damageDealt = 2;
             this._spikeset3[k].LocateMyFSM("Control").SendEvent("DOWN");
         }
@@ -370,7 +370,7 @@ public class anyprime : MonoBehaviour
                 this.ascendBeam = GameObject.Find("Ascend Beam");
             }
         }
-        bool flag13 = this._knight.transform.GetPositionY() > 152f && !this.finalDanceExtraAttackConfigured;
+        bool flag13 = GameObjectUtils.GetPositionY(this._knight.transform) > 152f && !this.finalDanceExtraAttackConfigured;
         if (flag13)
         {
             this.finalDanceExtraAttackConfigured = true;

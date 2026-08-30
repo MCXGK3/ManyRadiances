@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using GlobalEnums;
 using HutongGames.PlayMaker;
@@ -48,7 +48,7 @@ namespace ManyRadiances
             {
                 Vector2 position = new Vector2(57f + (float)i / 2f, 153.8f);
                 this._spikes[i] = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-                this._spikes[i].transform.SetPosition2D(position);
+                GameObjectUtils.SetPosition2D(this._spikes[i].transform, position);
                 this._spikes[i].LocateMyFSM("Control").SendEvent("DOWN");
             }
             this._attackCommands.GetAction<Wait>("Orb Antic", 0).time = 0.75f;

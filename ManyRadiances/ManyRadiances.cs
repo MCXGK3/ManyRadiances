@@ -1,22 +1,12 @@
-﻿using Modding;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UObject = UnityEngine.Object;
-using HutongGames.PlayMaker;
-using IL.HutongGames.PlayMaker.Actions;
-
-namespace ManyRadiances
+﻿namespace ManyRadiances
 {
-    public class ManyRadiances : Mod,IGlobalSettings<Settings>,IMenuMod,ITogglableMod
+    public class ManyRadiances : Mod, IGlobalSettings<Settings>, IMenuMod, ITogglableMod
     {
         public static ManyRadiances Instance;
-        public Settings s_=new();
+        public Settings s_ = new();
         public bool ToggleButtonInsideMenu => true;
-        public bool Multirad=false;
-        public bool sceneJudge=false;
+        public bool Multirad = false;
+        public bool sceneJudge = false;
         public static FsmStateAction[] origQactions;
         public string[] ars = {"Any",
             "Any",
@@ -60,13 +50,13 @@ namespace ManyRadiances
 
         public override string GetVersion()
         {
-            return "0.0.1.0";
+            return "0.0.1.5";
         }
 
         public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects)
         {
             Instance = this;
-            ars[2]= s_.super;
+            ars[2] = s_.super;
             gg[2] = s_.gg;
             grs[2] = s_.grs;
             On.PlayMakerFSM.OnEnable += mod_rad;
@@ -80,7 +70,7 @@ namespace ManyRadiances
                 switch (key)
                 {
                     case "ABSOLUTE_RADIANCE_SUPER": if (Pri(s_) == -1) return orig; return ars[Pri(s_)];
-                    case "ABSOLUTE_RADIANCE_MAIN": if (Pri(s_) == -1) return orig; if (Pri(s_) == 2) return s_.main; else if(Pri(s_)==10) return OtherLanguage("永恒之光", "ImmortalLight");else return orig;
+                    case "ABSOLUTE_RADIANCE_MAIN": if (Pri(s_) == -1) return orig; if (Pri(s_) == 2) return s_.main; else if (Pri(s_) == 10) return OtherLanguage("永恒之光", "ImmortalLight"); else return orig;
                     case "GG_S_RADIANCE": if (Pri(s_) == -1) return orig; return gg[Pri(s_)];
                     case "GODSEEKER_RADIANCE_STATUE": if (Pri(s_) == -1) return orig; return grs[Pri(s_)];
                     default: return orig;
@@ -100,7 +90,7 @@ namespace ManyRadiances
                         if (s_.any2) { self.gameObject.AddComponent<any2>(); }
                         if (s_.any3) { }
                         if (s_.Ultimatum) { self.gameObject.AddComponent<ultimatum>(); }
-                        if (s_.Dumb) { origQactions = HeroController.instance.gameObject.LocateMyFSM("Spell Control").GetState("Q2 Land").Actions; self.gameObject.AddComponent<dumb>(); }
+                        if (s_.Dumb) { origQactions = FsmUtil.GetState(HeroController.instance.gameObject.LocateMyFSM("Spell Control"), "Q2 Land").Actions; self.gameObject.AddComponent<dumb>(); }
                         if (s_.anyPrime) { self.gameObject.AddComponent<anyprime>(); }
                         if (s_.Supernova) { self.gameObject.AddComponent<supernova>(); }
                         if (s_.Atomic != 0) { self.gameObject.AddComponent<atomic>(); }
@@ -126,7 +116,7 @@ namespace ManyRadiances
         public List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry)
         {
             List<IMenuMod.MenuEntry> menu = new();
-            if(toggleButtonEntry != null) { menu.Add(toggleButtonEntry.Value); }
+            if (toggleButtonEntry != null) { menu.Add(toggleButtonEntry.Value); }
             menu.Add(
                 new()
                 {
@@ -137,7 +127,7 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () => s_. inPat? 0 : 1,
+                    Loader = () => s_.inPat ? 0 : 1,
                     Saver = i => s_.inPat = i == 0
                 });
             menu.Add(
@@ -150,8 +140,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.any1? 0 : 1,
-                    Saver = i =>s_.any1 = i == 0
+                    Loader = () => s_.any1 ? 0 : 1,
+                    Saver = i => s_.any1 = i == 0
                 });
             menu.Add(
                 new()
@@ -163,8 +153,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.any2? 0 : 1,
-                    Saver = i => s_.any2= i == 0
+                    Loader = () => s_.any2 ? 0 : 1,
+                    Saver = i => s_.any2 = i == 0
                 });
             menu.Add(
                 new()
@@ -176,8 +166,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.any3? 0 : 1,
-                    Saver = i => s_.any3= i == 0
+                    Loader = () => s_.any3 ? 0 : 1,
+                    Saver = i => s_.any3 = i == 0
                 });
             menu.Add(
                 new()
@@ -189,8 +179,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.Ultimatum? 0 : 1,
-                    Saver = i => s_.Ultimatum= i == 0
+                    Loader = () => s_.Ultimatum ? 0 : 1,
+                    Saver = i => s_.Ultimatum = i == 0
                 });
             menu.Add(
                 new()
@@ -202,8 +192,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.Dumb? 0 : 1,
-                    Saver = i =>s_.Dumb = i == 0
+                    Loader = () => s_.Dumb ? 0 : 1,
+                    Saver = i => s_.Dumb = i == 0
                 });
             menu.Add(
                 new()
@@ -215,8 +205,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.Supernova? 0 : 1,
-                    Saver = i => s_.Supernova= i == 0
+                    Loader = () => s_.Supernova ? 0 : 1,
+                    Saver = i => s_.Supernova = i == 0
                 });
             menu.Add(
                 new()
@@ -228,8 +218,8 @@ namespace ManyRadiances
                      Language.Language.Get("MOH_ON", "MainMenu"),
                     Language.Language.Get("MOH_OFF", "MainMenu"),
                  },
-                    Loader = () =>s_.anyPrime? 0 : 1,
-                    Saver = i => s_.anyPrime= i == 0
+                    Loader = () => s_.anyPrime ? 0 : 1,
+                    Saver = i => s_.anyPrime = i == 0
                 });
             menu.Add(
                 new()
@@ -244,8 +234,8 @@ namespace ManyRadiances
                     "正常原子",
                     "爬楼修复"
                  },
-                    Loader = () =>s_.Atomic,
-                    Saver = i =>s_.Atomic = i 
+                    Loader = () => s_.Atomic,
+                    Saver = i => s_.Atomic = i
                 });
             menu.Add(
                 new()
@@ -299,7 +289,7 @@ namespace ManyRadiances
                     Loader = () => s_.test ? 0 : 1,
                     Saver = i => s_.test = i == 0
                 });*/
-           
+
 
 
             return menu;
@@ -312,11 +302,11 @@ namespace ManyRadiances
             if (s.Ultimatum) return 3;
             if (s.Dumb) return 4;
             if (s.Supernova) return 5;
-            if(s.anyPrime) return 6;
+            if (s.anyPrime) return 6;
             if (s.Atomic != 0) return 7;
             if (s.IronHead) return 8;
-            if(s.forgottenlight)return 9;
-            if(s.immortalLight) return 10;
+            if (s.forgottenlight) return 9;
+            if (s.immortalLight) return 10;
             else return -1;
         }
 

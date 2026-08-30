@@ -1,4 +1,4 @@
-ï»¿using System;
+using System;
 using System.Collections.Generic;
 using Any2;
 using HutongGames.PlayMaker;
@@ -8,15 +8,15 @@ using UnityEngine;
 
 public class any2 : MonoBehaviour
 {
-    private int HP = 2000;//å¢åŠ è¡€é‡
-    private GameObject _spikeMaster;//spike  å°–åˆº
-    private GameObject _spikeTemplate;//template æ¨¡æ¿
-    private GameObject _spikeClone;//å°–åˆºå¤åˆ¶å“
+    private int HP = 2000;//Ôö¼ÓÑªÁ¿
+    private GameObject _spikeMaster;//spike  ¼â´Ì
+    private GameObject _spikeTemplate;//template Ä£°å
+    private GameObject _spikeClone;//¼â´Ì¸´ÖÆÆ·
     private GameObject _spikeClone2;
     private GameObject _spikeClone3;
     private GameObject _spikeClone4;
     private GameObject _spikeClone5;
-    private List<GameObject> _spikeGroup0 = new List<GameObject>();  //å…±è®¡24ä¸ªå°–åˆºåˆ—è¡¨ï¼ˆåˆæ­¥æ€€ç–‘ä¸ºå°é˜¶åˆºï¼‰
+    private List<GameObject> _spikeGroup0 = new List<GameObject>();  //¹²¼Æ24¸ö¼â´ÌÁĞ±í£¨³õ²½»³ÒÉÎªÌ¨½×´Ì£©
     private List<GameObject> _spikeGroup1 = new List<GameObject>();
     private List<GameObject> _spikeGroup2 = new List<GameObject>();
     private List<GameObject> _spikeGroup3 = new List<GameObject>();
@@ -40,7 +40,7 @@ public class any2 : MonoBehaviour
     private List<GameObject> _spikeGroup21 = new List<GameObject>();
     private List<GameObject> _spikeGroup22 = new List<GameObject>();
     private List<GameObject> _spikeGroup23 = new List<GameObject>();
-    private GameObject _radiantBeam0; //å…±è®¡å…«é“æ¿€å…‰
+    private GameObject _radiantBeam0; //¹²¼Æ°ËµÀ¼¤¹â
     private GameObject _radiantBeam1;
     private GameObject _radiantBeam2;
     private GameObject _radiantBeam3;
@@ -48,43 +48,43 @@ public class any2 : MonoBehaviour
     private GameObject _radiantBeam5;
     private GameObject _radiantBeam6;
     private GameObject _radiantBeam7;
-    private List<GameObject> _radiantBeams = new List<GameObject>();//æ¿€å…‰ç»„
-    private GameObject _beamsweeper;//ä¸¤ä¸ªæ¨ªæ¿€å…‰
+    private List<GameObject> _radiantBeams = new List<GameObject>();//¼¤¹â×é
+    private GameObject _beamsweeper;//Á½¸öºá¼¤¹â
     private GameObject _beamsweeper2;
-    private HealthManager _hm;//ï¼ˆWHOï¼Ÿï¼‰è¡€é‡æ§åˆ¶
-    private PlayMakerFSM _attackChoices;//æ”»å‡»é€‰æ‹©
-    private PlayMakerFSM _attackCommands;//æ”»å‡»æ§åˆ¶
-    private PlayMakerFSM _control;//è¾å…‰è¡Œä¸ºæ§åˆ¶ï¼ˆä½ç§»ï¼Ÿå‘æ€’ï¼Ÿè„¸æ”»å‡»ï¼Ÿï¼‰
-    private PlayMakerFSM _phaseControl;//é˜¶æ®µæ§åˆ¶
-    private PlayMakerFSM _spikeMasterControl;//å°–åˆºæ§åˆ¶
-    private PlayMakerFSM _beamsweepercontrol;//æ¨ªæ¿€å…‰æ§åˆ¶
-    private PlayMakerFSM _beamsweeper2control;//æ¨ªæ¿€å…‰2æ§åˆ¶
+    private HealthManager _hm;//£¨WHO£¿£©ÑªÁ¿¿ØÖÆ
+    private PlayMakerFSM _attackChoices;//¹¥»÷Ñ¡Ôñ
+    private PlayMakerFSM _attackCommands;//¹¥»÷¿ØÖÆ
+    private PlayMakerFSM _control;//·ø¹âĞĞÎª¿ØÖÆ£¨Î»ÒÆ£¿·¢Å­£¿Á³¹¥»÷£¿£©
+    private PlayMakerFSM _phaseControl;//½×¶Î¿ØÖÆ
+    private PlayMakerFSM _spikeMasterControl;//¼â´Ì¿ØÖÆ
+    private PlayMakerFSM _beamsweepercontrol;//ºá¼¤¹â¿ØÖÆ
+    private PlayMakerFSM _beamsweeper2control;//ºá¼¤¹â2¿ØÖÆ
     private PlayMakerFSM _hs;//herosaver;
-    private int CWRepeats = 0;//ï¼Ÿï¼Ÿï¼Ÿï¼Ÿï¼Ÿï¼Ÿï¼Ÿï¼Ÿï¼Ÿ
-    private bool fullSpikesSet = false;//å…¨åœ°åˆºè®¾ç½®
-    private bool arena2Set = false;//äºŒé˜¶æ®µè®¾ç½®
-    private bool onePlatSet = false;//ä¸€å¹³å°è®¾ç½®
-    private const int fullSpikesHealth = 0;//å…¨åœ°åˆºè¡€é‡
-    private const int onePlatHealth = 0;//ä¸€å¹³å°è¡€é‡
-    private const int platSpikesHealth = 0;//å¹³å°åˆºè¡€é‡
-    private const float nailWallDelay = 0.5f;//æ¨ªåˆºå»¶è¿Ÿâ€”â€”â€”â€”0.5s
+    private int CWRepeats = 0;//£¿£¿£¿£¿£¿£¿£¿£¿£¿
+    private bool fullSpikesSet = false;//È«µØ´ÌÉèÖÃ
+    private bool arena2Set = false;//¶ş½×¶ÎÉèÖÃ
+    private bool onePlatSet = false;//Ò»Æ½Ì¨ÉèÖÃ
+    private const int fullSpikesHealth = 0;//È«µØ´ÌÑªÁ¿
+    private const int onePlatHealth = 0;//Ò»Æ½Ì¨ÑªÁ¿
+    private const int platSpikesHealth = 0;//Æ½Ì¨´ÌÑªÁ¿
+    private const float nailWallDelay = 0.5f;//ºá´ÌÑÓ³Ù¡ª¡ª¡ª¡ª0.5s
     private void Awake()
     {
         Log("Added Radiance MonoBehaviour");
-        _hm = base.gameObject.GetComponent<HealthManager>();//è¾å…‰è¡€é‡æ§åˆ¶ç»„ä»¶è·å¾—
-        _attackChoices = base.gameObject.LocateMyFSM("Attack Choices");//è¾å…‰æ”»å‡»é€‰æ‹©çŠ¶æ€æœºè·å¾—
-        _attackCommands = base.gameObject.LocateMyFSM("Attack Commands");//è¾å…‰æ”»å‡»æ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _control = base.gameObject.LocateMyFSM("Control");//è¾å…‰æ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _phaseControl = base.gameObject.LocateMyFSM("Phase Control");//è¾å…‰é˜¶æ®µæ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _spikeMaster = GameObject.Find("Spike Control");//å°–åˆºæ§åˆ¶æ¸¸æˆç‰©ä½“è·å¾—
-        _spikeMasterControl = _spikeMaster.LocateMyFSM("Control");//å°–åˆºæ§åˆ¶ç‰©ä½“æ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _spikeTemplate = GameObject.Find("Radiant Spike");//è¾å…‰å°–åˆºç‰©ä½“è·å¾—
-        _beamsweeper = GameObject.Find("Beam Sweeper");//æ¨ªæ¿€å…‰ç‰©ä½“è·å¾—
-        _beamsweeper2 = UnityEngine.Object.Instantiate(_beamsweeper);//å¤åˆ¶æ¨ªæ¿€å…‰ç‰©ä½“
-        _beamsweeper2.AddComponent<Any2.BeamSweeperClone>();//ç»™æ¨ªæ¿€å…‰2æ·»åŠ ç»„ä»¶<BeamSweeperClone>
-        _beamsweepercontrol = _beamsweeper.LocateMyFSM("Control");//æ¨ªæ¿€å…‰æ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _beamsweeper2control = _beamsweeper2.LocateMyFSM("Control");//æ¨ªæ¿€å…‰2æ§åˆ¶çŠ¶æ€æœºè·å¾—
-        _radiantBeam0 = GameObject.Find("Radiant Beam");//è·å¾—0-8çš„è„¸æ¿€å…‰
+        _hm = base.gameObject.GetComponent<HealthManager>();//·ø¹âÑªÁ¿¿ØÖÆ×é¼ş»ñµÃ
+        _attackChoices = base.gameObject.LocateMyFSM("Attack Choices");//·ø¹â¹¥»÷Ñ¡Ôñ×´Ì¬»ú»ñµÃ
+        _attackCommands = base.gameObject.LocateMyFSM("Attack Commands");//·ø¹â¹¥»÷¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _control = base.gameObject.LocateMyFSM("Control");//·ø¹â¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _phaseControl = base.gameObject.LocateMyFSM("Phase Control");//·ø¹â½×¶Î¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _spikeMaster = GameObject.Find("Spike Control");//¼â´Ì¿ØÖÆÓÎÏ·ÎïÌå»ñµÃ
+        _spikeMasterControl = _spikeMaster.LocateMyFSM("Control");//¼â´Ì¿ØÖÆÎïÌå¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _spikeTemplate = GameObject.Find("Radiant Spike");//·ø¹â¼â´ÌÎïÌå»ñµÃ
+        _beamsweeper = GameObject.Find("Beam Sweeper");//ºá¼¤¹âÎïÌå»ñµÃ
+        _beamsweeper2 = UnityEngine.Object.Instantiate(_beamsweeper);//¸´ÖÆºá¼¤¹âÎïÌå
+        _beamsweeper2.AddComponent<Any2.BeamSweeperClone>();//¸øºá¼¤¹â2Ìí¼Ó×é¼ş<BeamSweeperClone>
+        _beamsweepercontrol = _beamsweeper.LocateMyFSM("Control");//ºá¼¤¹â¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _beamsweeper2control = _beamsweeper2.LocateMyFSM("Control");//ºá¼¤¹â2¿ØÖÆ×´Ì¬»ú»ñµÃ
+        _radiantBeam0 = GameObject.Find("Radiant Beam");//»ñµÃ0-8µÄÁ³¼¤¹â
         _radiantBeam1 = GameObject.Find("Radiant Beam (1)");
         _radiantBeam2 = GameObject.Find("Radiant Beam (2)");
         _radiantBeam3 = GameObject.Find("Radiant Beam (3)");
@@ -92,7 +92,7 @@ public class any2 : MonoBehaviour
         _radiantBeam5 = GameObject.Find("Radiant Beam (5)");
         _radiantBeam6 = GameObject.Find("Radiant Beam (6)");
         _radiantBeam7 = GameObject.Find("Radiant Beam (7)");
-        _radiantBeams.Add(_radiantBeam0);  //å°†0åˆ°8çš„è„¸æ¿€å…‰æ·»åŠ åˆ°è„¸æ¿€å…‰åˆ—è¡¨ä¸­
+        _radiantBeams.Add(_radiantBeam0);  //½«0µ½8µÄÁ³¼¤¹âÌí¼Óµ½Á³¼¤¹âÁĞ±íÖĞ
         _radiantBeams.Add(_radiantBeam1);
         _radiantBeams.Add(_radiantBeam2);
         _radiantBeams.Add(_radiantBeam3);
@@ -109,53 +109,53 @@ public class any2 : MonoBehaviour
     private void Start()
     {
         Log("Changing fight variables...");
-        /*Material[] materials = base.gameObject.GetComponent<tk2dSprite>().Collection.materials;//è·å¾—ææ–™ï¼ˆçŒœæµ‹ä¸ºè´´å›¾ï¼‰
+        /*Material[] materials = base.gameObject.GetComponent<tk2dSprite>().Collection.materials;//»ñµÃ²ÄÁÏ£¨²Â²âÎªÌùÍ¼£©
 		int num = 0;
 		Material[] array = materials;
 		foreach (Material material in array)
 		{
 			try
 			{
-				material.mainTexture = global::AnyRadiance.AnyRadiance.Sprites[num].texture;//æ”¹å˜è´´å›¾
+				material.mainTexture = global::AnyRadiance.AnyRadiance.Sprites[num].texture;//¸Ä±äÌùÍ¼
 				num++;
 			}
 			catch (Exception)
 			{
 			}
 		}*/
-        _hm.hp += HP;//æ•´ä½“è¡€é‡åŠ HPï¼ˆ2000è¡€ï¼‰
-        _phaseControl.FsmVariables.GetFsmInt("P2 Spike Waves").Value += 2000;//ç»†åˆ†äºŒé˜¶æ®µå…¨åœ°åˆºè¡€é‡é˜ˆå€¼+2000=4600
-        _phaseControl.FsmVariables.GetFsmInt("P3 A1 Rage").Value += 1500;//æ— é™è½åˆºé˜¶æ®µè¡€é‡é˜ˆå€¼+1500=3650
-        _phaseControl.FsmVariables.GetFsmInt("P4 Stun1").Value += 1000;//P1ç»“æŸé˜¶æ®µè¡€é‡é˜ˆå€¼+1000=2850
-        _control.GetAction<SetHP>("Scream", 7).hp = 2000;//P4é˜¶æ®µè¡€é‡ä¸º2000ï¼ˆçŒœæµ‹ä¸ºP4ï¼‰
+        _hm.hp += HP;//ÕûÌåÑªÁ¿¼ÓHP£¨2000Ñª£©
+        _phaseControl.FsmVariables.GetFsmInt("P2 Spike Waves").Value += 2000;//Ï¸·Ö¶ş½×¶ÎÈ«µØ´ÌÑªÁ¿ãĞÖµ+2000=4600
+        _phaseControl.FsmVariables.GetFsmInt("P3 A1 Rage").Value += 1500;//ÎŞÏŞÂä´Ì½×¶ÎÑªÁ¿ãĞÖµ+1500=3650
+        _phaseControl.FsmVariables.GetFsmInt("P4 Stun1").Value += 1000;//P1½áÊø½×¶ÎÑªÁ¿ãĞÖµ+1000=2850
+        _control.GetAction<SetHP>("Scream", 7).hp = 2000;//P4½×¶ÎÑªÁ¿Îª2000£¨²Â²âÎªP4£©
                                                          //_hs.GetAction<SendEventByName>("Send", 0).delay = 0f;
-        _spikeClone = UnityEngine.Object.Instantiate(_spikeTemplate);//å¯¹å°–åˆºæ¨¡æ¿è¿›è¡Œå¤åˆ¶
-        _spikeClone.transform.SetPositionX(58f);//å°–åˆºä½ç½®æ¨ªåæ ‡è®¾ç½®åœ¨58f
-        _spikeClone.transform.SetPositionY(153.8f);//å°–åˆºä½ç½®çºµåæ ‡è®¾ç½®åœ¨153.8f
-        _spikeClone.GetComponent<DamageHero>().damageDealt = 2;//å°–åˆºå¯¹éª‘å£«é€ æˆä¼¤å®³
-        _spikeClone.GetComponent<DamageHero>().hazardType = 0;//å°–åˆºä¼¤å®³ç±»å‹
-        _spikeClone2 = UnityEngine.Object.Instantiate(_spikeTemplate);//å°–åˆºæ¨¡æ¿å¤åˆ¶2
-        _spikeClone2.transform.SetPositionX(57.5f);
-        _spikeClone2.transform.SetPositionY(153.8f);
+        _spikeClone = UnityEngine.Object.Instantiate(_spikeTemplate);//¶Ô¼â´ÌÄ£°å½øĞĞ¸´ÖÆ
+        GameObjectUtils.SetPositionX(_spikeClone.transform, 58f);//¼â´ÌÎ»ÖÃºá×ø±êÉèÖÃÔÚ58f
+        GameObjectUtils.SetPositionY(_spikeClone.transform, 153.8f);//¼â´ÌÎ»ÖÃ×İ×ø±êÉèÖÃÔÚ153.8f
+        _spikeClone.GetComponent<DamageHero>().damageDealt = 2;//¼â´Ì¶ÔÆïÊ¿Ôì³ÉÉËº¦
+        _spikeClone.GetComponent<DamageHero>().hazardType = 0;//¼â´ÌÉËº¦ÀàĞÍ
+        _spikeClone2 = UnityEngine.Object.Instantiate(_spikeTemplate);//¼â´ÌÄ£°å¸´ÖÆ2
+        GameObjectUtils.SetPositionX(_spikeClone2.transform, 57.5f);
+        GameObjectUtils.SetPositionY(_spikeClone2.transform, 153.8f);
         _spikeClone.GetComponent<DamageHero>().damageDealt = 2;
         _spikeClone.GetComponent<DamageHero>().hazardType = 0;
-        _spikeClone3 = UnityEngine.Object.Instantiate(_spikeTemplate);//å°–åˆºæ¨¡æ¿å¤åˆ¶3
-        _spikeClone3.transform.SetPositionX(57f);
-        _spikeClone3.transform.SetPositionY(153.8f);
+        _spikeClone3 = UnityEngine.Object.Instantiate(_spikeTemplate);//¼â´ÌÄ£°å¸´ÖÆ3
+        GameObjectUtils.SetPositionX(_spikeClone3.transform, 57f);
+        GameObjectUtils.SetPositionY(_spikeClone3.transform, 153.8f);
         _spikeClone.GetComponent<DamageHero>().damageDealt = 2;
         _spikeClone.GetComponent<DamageHero>().hazardType = 0;
-        _spikeClone4 = UnityEngine.Object.Instantiate(_spikeTemplate);//å°–åˆºæ¨¡æ¿å¤åˆ¶4
-        _spikeClone4.transform.SetPositionX(58.5f);
-        _spikeClone4.transform.SetPositionY(153.8f);
+        _spikeClone4 = UnityEngine.Object.Instantiate(_spikeTemplate);//¼â´ÌÄ£°å¸´ÖÆ4
+        GameObjectUtils.SetPositionX(_spikeClone4.transform, 58.5f);
+        GameObjectUtils.SetPositionY(_spikeClone4.transform, 153.8f);
         _spikeClone.GetComponent<DamageHero>().damageDealt = 2;
         _spikeClone.GetComponent<DamageHero>().hazardType = 0;
-        _spikeClone5 = UnityEngine.Object.Instantiate(_spikeTemplate);//å°–åˆºæ¨¡æ¿å¤åˆ¶5
-        _spikeClone5.transform.SetPositionX(59f);
-        _spikeClone5.transform.SetPositionY(153.8f);
+        _spikeClone5 = UnityEngine.Object.Instantiate(_spikeTemplate);//¼â´ÌÄ£°å¸´ÖÆ5
+        GameObjectUtils.SetPositionX(_spikeClone5.transform, 59f);
+        GameObjectUtils.SetPositionY(_spikeClone5.transform, 153.8f);
         _spikeClone.GetComponent<DamageHero>().damageDealt = 2;
         _spikeClone.GetComponent<DamageHero>().hazardType = 0;
-        //////////////////////////////å¤åˆ¶äº†å…±è®¡5ä¸ªå°–åˆºå¹¶å°†å®ƒä»¬æ”¾åœ¨ä»57fåˆ°59fçš„ä½ç½®////////////////////////////////////////
-        foreach (Transform item in _spikeMaster.transform)//å¯¹æ¯ä¸ªå°–åˆºæ§åˆ¶ç‰©ä½“çš„transformç»„ä»¶è¿›è¡Œæ“ä½œ
+        //////////////////////////////¸´ÖÆÁË¹²¼Æ5¸ö¼â´Ì²¢½«ËüÃÇ·ÅÔÚ´Ó57fµ½59fµÄÎ»ÖÃ////////////////////////////////////////
+        foreach (Transform item in _spikeMaster.transform)//¶ÔÃ¿¸ö¼â´Ì¿ØÖÆÎïÌåµÄtransform×é¼ş½øĞĞ²Ù×÷
         {
             GameObject gameObject = item.gameObject;
             //Log("Child Name: " + gameObject.name);
@@ -165,7 +165,7 @@ public class any2 : MonoBehaviour
                 {
                     GameObject gameObject2 = item2.gameObject;
                     //Log("Grandchild name: " + gameObject2.name);
-                    gameObject2.GetComponent<DamageHero>().damageDealt = 2;//å¯¹å…±è®¡25ä¸ªåœ°åˆºè®¾ç½®ä¼¤å®³æ•°å€¼å’Œç±»å‹
+                    gameObject2.GetComponent<DamageHero>().damageDealt = 2;//¶Ô¹²¼Æ25¸öµØ´ÌÉèÖÃÉËº¦ÊıÖµºÍÀàĞÍ
                     gameObject2.GetComponent<DamageHero>().hazardType = 0;
                 }
             }
@@ -173,7 +173,7 @@ public class any2 : MonoBehaviour
             {
             }
         }
-        for (float num2 = 58.5f; num2 <= 62.5f; num2 += 1f)//åœ¨34.7fé«˜åº¦ä»58.5fåˆ°62.5fè®¾ç½®åœ°åˆºï¼Œæ”¾åˆ°spikeGroup0ä¸­
+        for (float num2 = 58.5f; num2 <= 62.5f; num2 += 1f)//ÔÚ34.7f¸ß¶È´Ó58.5fµ½62.5fÉèÖÃµØ´Ì£¬·Åµ½spikeGroup0ÖĞ
         {
             GameObject gameObject3 = UnityEngine.Object.Instantiate(_spikeTemplate, new Vector2(num2, 34.7f), Quaternion.identity);
             gameObject3.GetComponent<DamageHero>().damageDealt = 2;
@@ -181,7 +181,7 @@ public class any2 : MonoBehaviour
             gameObject3.LocateMyFSM("Control").SendEvent("DOWN");
             _spikeGroup0.Add(gameObject3);
         }
-        for (float num3 = 49.7f; num3 <= 53.7f; num3 += 1f)//åœ¨37.6fé«˜åº¦ä»49.7fåˆ°53.7fè®¾ç½®åœ°åˆºï¼Œæ”¾åˆ°spikeGroup1ä¸­
+        for (float num3 = 49.7f; num3 <= 53.7f; num3 += 1f)//ÔÚ37.6f¸ß¶È´Ó49.7fµ½53.7fÉèÖÃµØ´Ì£¬·Åµ½spikeGroup1ÖĞ
         {
             GameObject gameObject4 = UnityEngine.Object.Instantiate(_spikeTemplate, new Vector2(num3, 37.6f), Quaternion.identity);
             gameObject4.GetComponent<DamageHero>().damageDealt = 2;
@@ -189,7 +189,7 @@ public class any2 : MonoBehaviour
             gameObject4.LocateMyFSM("Control").SendEvent("DOWN");
             _spikeGroup1.Add(gameObject4);
         }
-        for (float num4 = 41.4f; num4 <= 43.4f; num4 += 1f)//åœ¨36.7fé«˜åº¦ä»41.4fåˆ°43.4fè®¾ç½®åœ°åˆºï¼Œæ”¾åˆ°spikeGroup2ä¸­
+        for (float num4 = 41.4f; num4 <= 43.4f; num4 += 1f)//ÔÚ36.7f¸ß¶È´Ó41.4fµ½43.4fÉèÖÃµØ´Ì£¬·Åµ½spikeGroup2ÖĞ
         {
             GameObject gameObject5 = UnityEngine.Object.Instantiate(_spikeTemplate, new Vector2(num4, 36.7f), Quaternion.identity);
             gameObject5.GetComponent<DamageHero>().damageDealt = 2;
@@ -243,9 +243,9 @@ public class any2 : MonoBehaviour
             gameObject11.GetComponent<DamageHero>().damageDealt = 2;
             gameObject11.GetComponent<DamageHero>().hazardType = 0;
             gameObject11.LocateMyFSM("Control").SendEvent("DOWN");
-            _spikeGroup8.Add(gameObject11);//ä»¥ä¸Šï¼Œä¾æ¬¡æ”¾ç½®äº†9ä¸ªåœ°åˆº
+            _spikeGroup8.Add(gameObject11);//ÒÔÉÏ£¬ÒÀ´Î·ÅÖÃÁË9¸öµØ´Ì
         }
-        UnityEngine.Object.Instantiate(GameObject.Find("Ascend Set/Radiant Plat Small (4)"), new Vector2(63.3f, 49.6f), Quaternion.identity).SetActive(value: true);//è¯¥ä½ç½®å¹³å°ç”Ÿæˆå¹¶æ¿€æ´»
+        UnityEngine.Object.Instantiate(GameObject.Find("Ascend Set/Radiant Plat Small (4)"), new Vector2(63.3f, 49.6f), Quaternion.identity).SetActive(value: true);//¸ÃÎ»ÖÃÆ½Ì¨Éú³É²¢¼¤»î
         for (int j = 57; j <= 59; j++)
         {
             GameObject gameObject12 = UnityEngine.Object.Instantiate(_spikeTemplate, new Vector2(j, 58.2f), Quaternion.identity);
@@ -373,41 +373,41 @@ public class any2 : MonoBehaviour
             gameObject26.GetComponent<DamageHero>().damageDealt = 2;
             gameObject26.GetComponent<DamageHero>().hazardType = 0;
             gameObject26.LocateMyFSM("Control").SendEvent("DOWN");
-            _spikeGroup23.Add(gameObject26);//ä»¥ä¸Šï¼Œæ”¾ç½®åœ°åˆºï¼Œç”Ÿæˆå¹³å°ï¼Œè®¾ç½®ä¼¤å®³ï¼ŒçŠ¶æ€è°ƒä¸ºdown
+            _spikeGroup23.Add(gameObject26);//ÒÔÉÏ£¬·ÅÖÃµØ´Ì£¬Éú³ÉÆ½Ì¨£¬ÉèÖÃÉËº¦£¬×´Ì¬µ÷Îªdown
         }
-        Log("Modifying Orbs");//modåŒ–å…‰çƒ
-        _attackCommands.GetAction<SetIntValue>("Orb Antic", 1).intValue = 10;//è®¾å®š10ä¸ª
-        _attackCommands.GetAction<RandomInt>("Orb Antic", 2).min = 8;//æœ€å°‘8ä¸ª
-        _attackCommands.GetAction<RandomInt>("Orb Antic", 2).max = 12;//æœ€å¤š12ä¸ª
-        _attackCommands.GetAction<Wait>("Orb Summon", 2).time = 0.1f;//ç­‰å¾…0.1s
-        _attackCommands.GetAction<Wait>("Orb Pause", 0).time = 0.1f;//å…‰çƒé—´éš”0.1s
-        _attackChoices.GetAction<Wait>("Orb Recover", 0).time = 0.5f;//ç»“æŸä¹‹å0.5s
-        _attackCommands.GetAction<Wait>("Orb Antic", 0).time.Value = 0.01f;//å…‰çƒé¢„å¤‡0.01s
-        Log("Modifying Nail Fan");//modåŒ–è„¸åˆº
-        _attackCommands.GetAction<SetIntValue>("Nail Fan", 4).intValue.Value = 24;//æ‹¿å‡º24æ ¹åˆº
-        _attackCommands.GetAction<Wait>("Nail Fan", 2).time.Value = 0.01f;//å‰æ‘‡0.01s
-        _attackCommands.GetAction<SetIntValue>("CW Restart", 0).intValue.Value = 24;//æ‹¿å‡º24æ ¹åˆº
-        _attackCommands.GetAction<SetIntValue>("CCW Restart", 0).intValue.Value = 24; //æ‹¿å‡º24æ ¹åˆº
-        _attackCommands.GetAction<Wait>("CW Repeat", 0).time = 0.001f;//0.001ç§’ç»§ç»­ç”Ÿæˆ
-        _attackCommands.GetAction<Wait>("CCW Repeat", 0).time = 0.001f;//0.001ç§’ç»§ç»­ç”Ÿæˆ
-        _attackCommands.GetAction<FloatAdd>("CW Restart", 2).add.Value = -7.5f;//è½¬7.5åº¦é‡æ–°ç”Ÿæˆ
-        _attackCommands.GetAction<FloatAdd>("CCW Restart", 2).add.Value = 7.5f;//è½¬7.5åº¦é‡æ–°ç”Ÿæˆ
-        _attackCommands.RemoveAction("CW Restart", 1);//å»é™¤äº†ä¸¤è½®é—´çš„ç­‰å¾…æ—¶é—´
+        Log("Modifying Orbs");//mod»¯¹âÇò
+        _attackCommands.GetAction<SetIntValue>("Orb Antic", 1).intValue = 10;//Éè¶¨10¸ö
+        _attackCommands.GetAction<RandomInt>("Orb Antic", 2).min = 8;//×îÉÙ8¸ö
+        _attackCommands.GetAction<RandomInt>("Orb Antic", 2).max = 12;//×î¶à12¸ö
+        _attackCommands.GetAction<Wait>("Orb Summon", 2).time = 0.1f;//µÈ´ı0.1s
+        _attackCommands.GetAction<Wait>("Orb Pause", 0).time = 0.1f;//¹âÇò¼ä¸ô0.1s
+        _attackChoices.GetAction<Wait>("Orb Recover", 0).time = 0.5f;//½áÊøÖ®ºó0.5s
+        _attackCommands.GetAction<Wait>("Orb Antic", 0).time.Value = 0.01f;//¹âÇòÔ¤±¸0.01s
+        Log("Modifying Nail Fan");//mod»¯Á³´Ì
+        _attackCommands.GetAction<SetIntValue>("Nail Fan", 4).intValue.Value = 24;//ÄÃ³ö24¸ù´Ì
+        _attackCommands.GetAction<Wait>("Nail Fan", 2).time.Value = 0.01f;//Ç°Ò¡0.01s
+        _attackCommands.GetAction<SetIntValue>("CW Restart", 0).intValue.Value = 24;//ÄÃ³ö24¸ù´Ì
+        _attackCommands.GetAction<SetIntValue>("CCW Restart", 0).intValue.Value = 24; //ÄÃ³ö24¸ù´Ì
+        _attackCommands.GetAction<Wait>("CW Repeat", 0).time = 0.001f;//0.001Ãë¼ÌĞøÉú³É
+        _attackCommands.GetAction<Wait>("CCW Repeat", 0).time = 0.001f;//0.001Ãë¼ÌĞøÉú³É
+        _attackCommands.GetAction<FloatAdd>("CW Restart", 2).add.Value = -7.5f;//×ª7.5¶ÈÖØĞÂÉú³É
+        _attackCommands.GetAction<FloatAdd>("CCW Restart", 2).add.Value = 7.5f;//×ª7.5¶ÈÖØĞÂÉú³É
+        _attackCommands.RemoveAction("CW Restart", 1);//È¥³ıÁËÁ½ÂÖ¼äµÄµÈ´ıÊ±¼ä
         _attackCommands.RemoveAction("CCW Restart", 1);
         _attackCommands.RemoveAction("CW Repeat", 0);
         _attackCommands.RemoveAction("CCW Repeat", 0);
-        _attackCommands.GetAction<FloatAdd>("CW Spawn", 2).add.Value = -15f;//è„¸åˆºå¤¹è§’ä¸º-15åº¦
+        _attackCommands.GetAction<FloatAdd>("CW Spawn", 2).add.Value = -15f;//Á³´Ì¼Ğ½ÇÎª-15¶È
         _attackCommands.GetAction<FloatAdd>("CCW Spawn", 2).add.Value = 15f;
-        Log("Modifying Beam Sweep");//modåŒ–æ¨ªæ¿€å…‰
-        _attackChoices.GetAction<Wait>("Beam Sweep L", 0).time.Value = 0.01f;//å‰æ‘‡è®¾ä¸º0.01s
-        _attackChoices.GetAction<Wait>("Beam Sweep R", 0).time.Value = 0.01f;//å‰æ‘‡è®¾ä¸º0.01s
-        _attackChoices.ChangeTransition("A1 Choice", "BEAM SWEEP R", "Beam Sweep L");//å°†ä¸€é˜¶æ®µå³æ¿€å…‰æ”¹ä¸ºå·¦æ¿€å…‰
-        _attackChoices.ChangeTransition("A2 Choice", "BEAM SWEEP R", "Beam Sweep L 2");//å°†äºŒé˜¶æ®µå³æ¿€å…‰æ”¹ä¸ºå·¦æ¿€å…‰
-        _attackChoices.GetAction<Wait>("Beam Sweep L 2", 0).time.Value = 5.05f;//äºŒé˜¶æ®µæ¿€å…‰æœ‰5.05så‰æ‘‡
+        Log("Modifying Beam Sweep");//mod»¯ºá¼¤¹â
+        _attackChoices.GetAction<Wait>("Beam Sweep L", 0).time.Value = 0.01f;//Ç°Ò¡ÉèÎª0.01s
+        _attackChoices.GetAction<Wait>("Beam Sweep R", 0).time.Value = 0.01f;//Ç°Ò¡ÉèÎª0.01s
+        _attackChoices.ChangeTransition("A1 Choice", "BEAM SWEEP R", "Beam Sweep L");//½«Ò»½×¶ÎÓÒ¼¤¹â¸ÄÎª×ó¼¤¹â
+        _attackChoices.ChangeTransition("A2 Choice", "BEAM SWEEP R", "Beam Sweep L 2");//½«¶ş½×¶ÎÓÒ¼¤¹â¸ÄÎª×ó¼¤¹â
+        _attackChoices.GetAction<Wait>("Beam Sweep L 2", 0).time.Value = 5.05f;//¶ş½×¶Î¼¤¹âÓĞ5.05sÇ°Ò¡
         _attackChoices.GetAction<Wait>("Beam Sweep R 2", 0).time.Value = 5.05f;
-        _attackChoices.GetAction<SendEventByName>("Beam Sweep L 2", 1).sendEvent.Value = "BEAM SWEEP L";//äºŒé˜¶æ®µä¿¡å·æ”¹ä¸ºä¸€é˜¶æ®µ
+        _attackChoices.GetAction<SendEventByName>("Beam Sweep L 2", 1).sendEvent.Value = "BEAM SWEEP L";//¶ş½×¶ÎĞÅºÅ¸ÄÎªÒ»½×¶Î
         _attackChoices.GetAction<SendEventByName>("Beam Sweep R 2", 1).sendEvent.Value = "BEAM SWEEP R";
-        Log("Modifying Radial Beam");//modåŒ–è„¸æ¿€å…‰
+        Log("Modifying Radial Beam");//mod»¯Á³¼¤¹â
         _attackCommands.GetAction<SendEventByName>("EB 1", 9).delay.Value = 0.3f;
         _attackCommands.GetAction<Wait>("EB 1", 10).time.Value = 0.5f;
         _attackCommands.GetAction<SendEventByName>("EB 2", 9).delay.Value = 0.3f;
@@ -424,31 +424,31 @@ public class any2 : MonoBehaviour
         _attackCommands.GetAction<Wait>("EB 7", 9).time.Value = 0.5f;
         _attackCommands.GetAction<SendEventByName>("EB 8", 8).delay.Value = 0.3f;
         _attackCommands.GetAction<Wait>("EB 8", 9).time.Value = 0.5f;
-        _attackCommands.GetAction<SendEventByName>("EB 9", 8).delay.Value = 0.3f;//ç»Ÿä¸€å»¶æ—¶0.3sï¼Œç­‰å¾…0.5s
+        _attackCommands.GetAction<SendEventByName>("EB 9", 8).delay.Value = 0.3f;//Í³Ò»ÑÓÊ±0.3s£¬µÈ´ı0.5s
         _attackCommands.GetAction<Wait>("EB 9", 9).time.Value = 0.5f;
         _attackCommands.GetAction<SendEventByName>("Aim", 10).delay.Value = 1f;
         _attackCommands.GetAction<Wait>("Aim", 11).time.Value = 0.5f;
-        _attackCommands.GetAction<Wait>("Eb Extra Wait", 0).time.Value = 0.01f;//åæ‘‡è®¾ä¸º0.01s
+        _attackCommands.GetAction<Wait>("Eb Extra Wait", 0).time.Value = 0.01f;//ºóÒ¡ÉèÎª0.01s
         _attackCommands.GetAction<Wait>("EB Glow End", 1).time.Value = 0.01f;
         _attackCommands.GetAction<Wait>("EB Glow End 2", 1).time.Value = 0.01f;
         foreach (GameObject radiantBeam in _radiantBeams)
         {////////////////////////////////////////////////////////////////////////
         }
-        Log("Modifying Vertical Nail Comb");//modåŒ–å‰‘é›¨
+        Log("Modifying Vertical Nail Comb");//mod»¯½£Óê
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep", 1).delay.Value = 0.25f;
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep", 2).delay.Value = 0.5f;
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep", 3).delay.Value = 0.75f;
-        _attackChoices.GetAction<Wait>("Nail Top Sweep", 4).time.Value = 1f;//å»¶æ—¶0.25sï¼Œ0.5sï¼Œ0.75sï¼Œ1såæ”¾ä¸€å±‚å‰‘é›¨
+        _attackChoices.GetAction<Wait>("Nail Top Sweep", 4).time.Value = 1f;//ÑÓÊ±0.25s£¬0.5s£¬0.75s£¬1sºó·ÅÒ»²ã½£Óê
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep 2", 1).delay.Value = 1.25f;
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep 2", 2).delay.Value = 1.5f;
         _attackChoices.GetAction<SendEventByName>("Nail Top Sweep 2", 3).delay.Value = 1.75f;
         _attackChoices.GetAction<Wait>("Nail Top Sweep 2", 4).time.Value = 1f;
         _control.GetAction<Wait>("Rage Comb", 0).time.Value = 0.25f;
-        Log("Modifying Horizontal Nail Comb");//modåŒ–æ¨ªåˆº
+        Log("Modifying Horizontal Nail Comb");//mod»¯ºá´Ì
         _attackChoices.GetAction<SendEventByName>("Nail L Sweep", 1).delay = 0.25f;
         _attackChoices.GetAction<SendEventByName>("Nail L Sweep", 1).delay = 1.25f;
         _attackChoices.GetAction<SendEventByName>("Nail L Sweep", 2).delay = 2.25f;
-        _attackChoices.GetAction<Wait>("Nail L Sweep", 3).time = 3.5f;//å»¶æ—¶0.25sï¼Œ1.25sï¼Œ2.25såæ”¾ä¸€å±‚æ¨ªåˆº
+        _attackChoices.GetAction<Wait>("Nail L Sweep", 3).time = 3.5f;//ÑÓÊ±0.25s£¬1.25s£¬2.25sºó·ÅÒ»²ãºá´Ì
         _attackChoices.GetAction<SendEventByName>("Nail R Sweep", 1).delay = 0.25f;
         _attackChoices.GetAction<SendEventByName>("Nail R Sweep", 1).delay = 1.25f;
         _attackChoices.GetAction<SendEventByName>("Nail R Sweep", 2).delay = 2.25f;
@@ -458,7 +458,7 @@ public class any2 : MonoBehaviour
         AddNailWall("Nail L Sweep", "COMB R", 2f, 1);
         AddNailWall("Nail R Sweep", "COMB L", 2f, 1);
         AddNailWall("Nail L Sweep 2", "COMB R2", 1f, 1);
-        AddNailWall("Nail R Sweep 2", "COMB L2", 1f, 1);//æ·»åŠ æ¨ªåˆº
+        AddNailWall("Nail R Sweep 2", "COMB L2", 1f, 1);//Ìí¼Óºá´Ì
         Log("fin.");
     }
 
@@ -493,7 +493,7 @@ public class any2 : MonoBehaviour
         _spikeClone2.LocateMyFSM("Control").SendEvent("UP");
         _spikeClone3.LocateMyFSM("Control").SendEvent("UP");
         _spikeClone4.LocateMyFSM("Control").SendEvent("UP");
-        _spikeClone5.LocateMyFSM("Control").SendEvent("UP");//å°–åˆºåˆå§‹åŒ–
+        _spikeClone5.LocateMyFSM("Control").SendEvent("UP");//¼â´Ì³õÊ¼»¯
         if (_beamsweepercontrol.ActiveStateName == _beamsweeper2control.ActiveStateName)
         {
             switch (_beamsweepercontrol.ActiveStateName)
@@ -504,12 +504,12 @@ public class any2 : MonoBehaviour
                 case "Beam Sweep R":
                     _beamsweeper2control.ChangeState(GetFsmEventByName(_beamsweeper2control, "BEAM SWEEP L"));
                     break;
-            }//å“‡å˜å¥¶æ²¹
+            }//ÍÛ¸ÂÄÌÓÍ
         }
         if (!fullSpikesSet)
         {
-            fullSpikesSet = true;//å…¨åœ°åˆºè®¾ç½®
-            _spikeMasterControl.GetAction<SendEventByName>("Spikes Left", 0).sendEvent = "UP";//è®¾ç½®åœ°åˆºå…¨éƒ¨up
+            fullSpikesSet = true;//È«µØ´ÌÉèÖÃ
+            _spikeMasterControl.GetAction<SendEventByName>("Spikes Left", 0).sendEvent = "UP";//ÉèÖÃµØ´ÌÈ«²¿up
             _spikeMasterControl.GetAction<SendEventByName>("Spikes Left", 1).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Spikes Left", 2).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Spikes Left", 3).sendEvent = "UP";
@@ -524,7 +524,7 @@ public class any2 : MonoBehaviour
             _spikeMasterControl.GetAction<SendEventByName>("Wave L", 4).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Wave L", 5).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Wave L", 6).sendEvent = "UP";
-            _spikeMasterControl.GetAction<WaitRandom>("Wave L", 7).timeMin = 0.1f;//æ²¡ç”¨
+            _spikeMasterControl.GetAction<WaitRandom>("Wave L", 7).timeMin = 0.1f;//Ã»ÓÃ
             _spikeMasterControl.GetAction<WaitRandom>("Wave L", 7).timeMax = 0.1f;
             _spikeMasterControl.GetAction<SendEventByName>("Wave R", 2).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Wave R", 3).sendEvent = "UP";
@@ -532,14 +532,14 @@ public class any2 : MonoBehaviour
             _spikeMasterControl.GetAction<SendEventByName>("Wave R", 5).sendEvent = "UP";
             _spikeMasterControl.GetAction<SendEventByName>("Wave R", 6).sendEvent = "UP";
             _spikeMasterControl.GetAction<WaitRandom>("Wave R", 7).timeMin = 0.1f;
-            _spikeMasterControl.GetAction<WaitRandom>("Wave R", 7).timeMax = 0.1f;//æ²¡ç”¨
+            _spikeMasterControl.GetAction<WaitRandom>("Wave R", 7).timeMax = 0.1f;//Ã»ÓÃ
             _spikeMasterControl.SetState("Spike Waves");
-            _attackCommands.GetAction<Wait>("Orb Summon", 2).time.Value = 0.25f;//å…‰çƒç­‰å¾…æ—¶é—´ä¸º0.25s
+            _attackCommands.GetAction<Wait>("Orb Summon", 2).time.Value = 0.25f;//¹âÇòµÈ´ıÊ±¼äÎª0.25s
             _attackCommands.GetAction<SetIntValue>("Orb Antic", 1).intValue.Value = 10;
             _attackCommands.GetAction<RandomInt>("Orb Antic", 2).min.Value = 8;
             _attackCommands.GetAction<RandomInt>("Orb Antic", 2).max.Value = 12;
         }
-        if (_attackChoices.FsmVariables.GetFsmInt("Arena").Value == 2)//è½¬2é˜¶æ®µ
+        if (_attackChoices.FsmVariables.GetFsmInt("Arena").Value == 2)//×ª2½×¶Î
         {
             if (!arena2Set)
             {
@@ -548,8 +548,8 @@ public class any2 : MonoBehaviour
                 _attackCommands.GetAction<SetIntValue>("Orb Antic", 1).intValue = 10;
                 _attackCommands.GetAction<RandomInt>("Orb Antic", 2).min = 8;
                 _attackCommands.GetAction<RandomInt>("Orb Antic", 2).max = 12;
-                _attackCommands.GetAction<Wait>("Orb Summon", 2).time = 0.25f;//å…‰çƒè®¾ç½®ä¸ä¸€é˜¶æ®µåœ°åˆºç›¸åŒ
-                Log("Modifying Beam Sweeper Area");//modåŒ–æ¨ªæ¿€å…‰åŒºåŸŸ
+                _attackCommands.GetAction<Wait>("Orb Summon", 2).time = 0.25f;//¹âÇòÉèÖÃÓëÒ»½×¶ÎµØ´ÌÏàÍ¬
+                Log("Modifying Beam Sweeper Area");//mod»¯ºá¼¤¹âÇøÓò
                 _beamsweepercontrol.GetAction<SetPosition>("Beam Sweep L", 3).x = 89f;
                 _beamsweepercontrol.GetAction<iTweenMoveBy>("Beam Sweep L", 5).vector = new Vector3(-75f, 0f, 0f);
                 _beamsweepercontrol.GetAction<iTweenMoveBy>("Beam Sweep L", 5).time = 3f;
@@ -600,7 +600,7 @@ public class any2 : MonoBehaviour
         {
             return;
         }
-        if (_hm.hp < _phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value)//çˆ¬æ¥¼æ¢¯åœ°åˆº
+        if (_hm.hp < _phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value)//ÅÀÂ¥ÌİµØ´Ì
         {
             foreach (GameObject item9 in _spikeGroup8)
             {
@@ -715,7 +715,7 @@ public class any2 : MonoBehaviour
                 }
             }
         }
-        if (_hm.hp < _phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value)//æœ€åä¸€é˜¶æ®µ
+        if (_hm.hp < _phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value)//×îºóÒ»½×¶Î
         {
             GameObject.Find("Radiant Plat Small (10)").LocateMyFSM("radiant_plat").ChangeState(GetFsmEventByName(GameObject.Find("Radiant Plat Small (10)").LocateMyFSM("radiant_plat"), "SLOW VANISH"));
             if (!onePlatSet)

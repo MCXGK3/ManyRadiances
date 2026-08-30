@@ -1,4 +1,4 @@
-Ôªøusing System;
+using System;
 using GlobalEnums;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
@@ -43,20 +43,20 @@ namespace ManyRadiances
             this._phaseControl.FsmVariables.GetFsmInt("P5 Acend").Value += 2000;
             this._control.GetAction<SetHP>("Scream", 7).hp = 3000;
             this._spikeClone = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-            this._spikeClone.transform.SetPositionX(58f);
-            this._spikeClone.transform.SetPositionY(153.8f);
+            GameObjectUtils.SetPositionX(this._spikeClone.transform, 58f);
+            GameObjectUtils.SetPositionY(this._spikeClone.transform, 153.8f);
             this._spikeClone2 = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-            this._spikeClone2.transform.SetPositionX(57.5f);
-            this._spikeClone2.transform.SetPositionY(153.8f);
+            GameObjectUtils.SetPositionX(this._spikeClone2.transform, 57.5f);
+            GameObjectUtils.SetPositionY(this._spikeClone2.transform, 153.8f);
             this._spikeClone3 = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-            this._spikeClone3.transform.SetPositionX(57f);
-            this._spikeClone3.transform.SetPositionY(153.8f);
+            GameObjectUtils.SetPositionX(this._spikeClone3.transform, 57f);
+            GameObjectUtils.SetPositionY(this._spikeClone3.transform, 153.8f);
             this._spikeClone4 = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-            this._spikeClone4.transform.SetPositionX(58.5f);
-            this._spikeClone4.transform.SetPositionY(153.8f);
+            GameObjectUtils.SetPositionX(this._spikeClone4.transform, 58.5f);
+            GameObjectUtils.SetPositionY(this._spikeClone4.transform, 153.8f);
             this._spikeClone5 = UnityEngine.Object.Instantiate<GameObject>(this._spikeTemplate);
-            this._spikeClone5.transform.SetPositionX(59f);
-            this._spikeClone5.transform.SetPositionY(153.8f);
+            GameObjectUtils.SetPositionX(this._spikeClone5.transform, 59f);
+            GameObjectUtils.SetPositionY(this._spikeClone5.transform, 153.8f);
             this._spikeClone.LocateMyFSM("Control").SendEvent("DOWN");
             this._spikeClone2.LocateMyFSM("Control").SendEvent("DOWN");
             this._spikeClone3.LocateMyFSM("Control").SendEvent("DOWN");
@@ -102,7 +102,7 @@ namespace ManyRadiances
             this._attackCommands.GetAction<SendEventByName>("EB 9", 8).delay = 0.1f;
             this._attackCommands.GetAction<Wait>("EB 9", 9).time = 0.6f;
 
-            //‰øÆÊîπÊ•ºÊ¢ØÊøÄÂÖâ‰ª£Á†Å
+            //–ﬁ∏ƒ¬•Ã›º§π‚¥˙¬Î
             if (ManyRadiances.Instance.s_.Atomic == 2)
             {
                 this._attackCommands.GetAction<SendEventByName>("Aim", 8).delay = 0f;
