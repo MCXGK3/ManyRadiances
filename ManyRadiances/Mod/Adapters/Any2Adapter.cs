@@ -3,30 +3,32 @@ using ManyRadiances.Load;
 namespace ManyRadiances.Module.Adapters
 {
     /// <summary>
-    /// Special rules for AnyRadiance 2.0.
-    /// Implementation will be added later.
+    /// AnyRadiance 2 的完整战斗 Adapter。
+    /// 目前使用通用反射入口，后续如有特殊设置可在这里增加。
     /// </summary>
     [ModAdapter("Any2")]
     public sealed class Any2Adapter : IModAdapter
     {
+        private readonly ReflectionModAdapter runner = new();
+
         public ModContent Describe(LoadedDll dll, ModManifest manifest)
         {
-            throw new NotImplementedException();
+            return runner.Describe(dll, manifest);
         }
 
         public void Prepare(ModInfo mod, IModContext context)
         {
-            throw new NotImplementedException();
+            runner.Prepare(mod, context);
         }
 
         public void Start(ModInfo mod, IModContext context)
         {
-            throw new NotImplementedException();
+            runner.Start(mod, context);
         }
 
         public void Stop(ModInfo mod, IModContext context)
         {
-            throw new NotImplementedException();
+            runner.Stop(mod, context);
         }
     }
 }

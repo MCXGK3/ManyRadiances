@@ -7,6 +7,8 @@ namespace ManyRadiances.Game
     /// </summary>
     public interface IPreloadTool
     {
+        void Set(Dictionary<string, Dictionary<string, GameObject>> objects);
         GameObject Get(PreloadInfo info);
+        Dictionary<string, Dictionary<string, GameObject>> GetAll();
     }
 }

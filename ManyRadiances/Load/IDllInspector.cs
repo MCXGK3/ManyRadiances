@@ -7,6 +7,6 @@ namespace ManyRadiances.Load
     /// </summary>
     public interface IDllInspector
     {
-        ModContent Inspect(LoadedDll dll);
+        ModContent Inspect(LoadedDll dll, ModManifest manifest);
     }
 }

@@ -15,5 +15,7 @@ namespace ManyRadiances.Module
         public ModRun Run { get; set; }
         public IModAdapter Adapter { get; set; }
         public ModState State { get; set; }
+        public object Entry { get; set; }
+        public bool Started { get; set; }
     }
 }

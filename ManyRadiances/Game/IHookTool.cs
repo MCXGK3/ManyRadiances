@@ -7,7 +7,8 @@ namespace ManyRadiances.Game
     /// </summary>
     public interface IHookTool
     {
-        void Add(HookInfo info);
-        void Remove(HookInfo info);
+        void Add(HookInfo info, Delegate handler);
+        void Remove(HookInfo info, Delegate handler);
+        void RemoveAll();
     }
 }

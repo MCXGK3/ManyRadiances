@@ -1,3 +1,6 @@
+using ManyRadiances.Load;
+using System.IO;
+
 namespace ManyRadiances.Game
 {
     /// <summary>
@@ -5,6 +8,6 @@ namespace ManyRadiances.Game
     /// </summary>
     public interface IResourceTool
     {
-        object Read(string name);
+        Stream Read(LoadedDll dll, string name);
     }
 }
